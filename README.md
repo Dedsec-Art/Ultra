@@ -15,6 +15,26 @@ Metadatenpflege und eine überprüfbare 1:1-Ausgabe.
 - atomare Konfigurations- und Statusdateien
 - vollständiger Test-Runner ohne pytest-Abhängigkeit
 
+## Gemeinsam Ultra verbessern
+
+Ultra ist ein offenes Community-Projekt. Beiträge jeder Größe und
+Erfahrungsstufe sind willkommen – zum Beispiel Fehlerberichte, neue Ideen,
+Dokumentation, Tests oder Code:
+
+- [Fragen und Ideen gemeinsam diskutieren](https://github.com/Dedsec-Art/Ultra/discussions)
+- [einen Fehler oder Funktionswunsch melden](https://github.com/Dedsec-Art/Ultra/issues/new/choose)
+- [eine Änderung als Pull Request einreichen](https://github.com/Dedsec-Art/Ultra/pulls)
+- den [Beitragsleitfaden](CONTRIBUTING.md) und den
+  [Verhaltenskodex](CODE_OF_CONDUCT.md) lesen
+
+Angenommene Änderungen werden nach gemeinsamer Prüfung und erfolgreicher CI in
+`main` übernommen. Nutzerrelevante Verbesserungen und neue Funktionen werden
+im Änderungsprotokoll dokumentiert und über die
+[GitHub-Releases](https://github.com/Dedsec-Art/Ultra/releases) veröffentlicht.
+Bitte niemals Zugangsdaten, persönliche Pfade, Disc-Kennungen, vollständige
+Logs oder Mediendateien posten. Sicherheitsprobleme werden nach
+[SECURITY.md](SECURITY.md) vertraulich gemeldet.
+
 ## Voraussetzungen
 
 - Windows 10 oder 11

@@ -1,0 +1,79 @@
+name: Reihenfolge-Erkennung melden
+description: Eine falsche oder unsichere Episodenreihenfolge mit anonymisierten Daten melden
+title: "[Reihenfolge] "
+labels:
+  - bug
+  - order-detection
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Hilfe bei der Verbesserung der Reihenfolge-Erkennung.
+        Bitte nur neutrale Bezeichnungen, gerundete Laufzeiten und den kleinsten
+        relevanten Ausschnitt des Voting-Reports verwenden. Keine Disc-Namen,
+        Hashes, Seriennummern, persönlichen Pfade, vollständigen Logs,
+        Screenshots aus Medien oder Mediendateien veröffentlichen.
+  - type: input
+    id: version
+    attributes:
+      label: Ultra-Version
+      placeholder: "z. B. 2.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Quellentyp
+      options:
+        - Blu-ray
+        - DVD
+        - ISO
+        - BDMV-Ordner
+        - Anderer anonymisierter Testfall
+    validations:
+      required: true
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: Angezeigter Status
+      options:
+        - bestätigt
+        - wahrscheinlich
+        - unsicher
+        - ungeprüft
+        - nicht bekannt
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Erkannte Reihenfolge
+      description: Neutrale Titel wie A, B, C und gerundete Laufzeiten verwenden.
+      placeholder: "A (ca. 24 min) → C (ca. 24 min) → B (ca. 24 min)"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Erwartete Reihenfolge und Prüfung
+      description: Wie lautet die richtige Folge und wie wurde sie ohne private Daten bestätigt?
+      placeholder: "A → B → C; durch manuelle Menüauswahl bestätigt"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Bereinigte Stimmen und Widersprüche
+      description: |
+        Nur Quellennamen, Konfidenz und anonymisierte Reihenfolgen aus dem
+        Voting-Report nennen, zum Beispiel „Menü: A-B-C; Laufzeit: stumm“.
+      render: text
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Datenschutz und Rechte
+      options:
+        - label: Ich habe alle Zugangsdaten, Disc-Kennungen, Hashes, persönlichen Pfade und privaten Medieninformationen entfernt.
+          required: true
+        - label: Ich lade keine urheberrechtlich geschützten Medien, Screenshots oder vollständigen Logs hoch.
+          required: true

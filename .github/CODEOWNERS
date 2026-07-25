@@ -1,0 +1,5 @@
+# Jede Änderung erhält automatisch eine Review-Anfrage an den Projektinhaber.
+* @Dedsec-Art
+
+# Änderungen an der GitHub-Konfiguration erhalten dieselbe Review-Anfrage.
+/.github/ @Dedsec-Art

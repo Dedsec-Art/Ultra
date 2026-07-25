@@ -1,5 +1,10 @@
 # Änderungsprotokoll
 
+## Unveröffentlicht
+
+Angenommene Community-Änderungen werden hier bis zum nächsten Release
+gesammelt.
+
 ## 2.0.0 – 2026-07-25
 
 - moderne, zugängliche CustomTkinter-Oberfläche
@@ -11,6 +16,7 @@
 - fail-closed Quellenbindung und atomare Laufzeitdaten
 - DPAPI-geschützte lokale API-Zugänge
 - vollständiger integrierter Test-Runner
+- Community-Zusammenarbeit über Issues, Discussions und Pull Requests
 - Veröffentlichung unter der MIT-Lizenz
 
 Ältere interne Entwicklungsstände wurden vor der ersten öffentlichen

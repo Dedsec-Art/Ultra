@@ -1,0 +1,21 @@
+changelog:
+  exclude:
+    labels:
+      - skip-changelog
+  categories:
+    - title: Neue Funktionen
+      labels:
+        - enhancement
+    - title: Fehlerbehebungen
+      labels:
+        - bug
+    - title: Dokumentation
+      labels:
+        - documentation
+    - title: Abhängigkeiten und Automatisierung
+      labels:
+        - dependencies
+        - github_actions
+    - title: Weitere Beiträge
+      labels:
+        - "*"
