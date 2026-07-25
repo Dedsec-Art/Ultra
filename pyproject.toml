@@ -30,6 +30,3 @@ dependencies = [
     "numpy>=1.24,<3",
     "PyYAML>=6.0,<7",
 ]
-
-[project.optional-dependencies]
-build = ["pyinstaller>=6.3"]

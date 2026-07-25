@@ -61,19 +61,6 @@ class TestSetupContract(unittest.TestCase):
         self.assertTrue(all("--hash=sha256:" in block
                             for block in requirement_lines))
 
-    def test_build_lock_enthaelt_gehashten_pyinstaller(self):
-        text = (ROOT / "ripper_py" / "requirements-build.lock").read_text(
-            encoding="utf-8").lower()
-        self.assertRegex(text, r"(?m)^pyinstaller==[0-9]")
-        pyinstaller_block = text.split("pyinstaller==", 1)[1].split(
-            "\npyinstaller-hooks-contrib==", 1)[0]
-        self.assertIn("--hash=sha256:", pyinstaller_block)
-        build = (ROOT / "Portabel_bauen.bat").read_text(
-            encoding="utf-8", errors="replace").lower()
-        self.assertIn("requirements-build.lock", build)
-        self.assertIn("--require-hashes", build)
-        self.assertNotIn("pip install --upgrade pip", build)
-
     def test_pyproject_deklariert_python_vertrag(self):
         text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         self.assertRegex(text, r'(?m)^requires-python\s*=\s*">=3\.10,<3\.15"$')

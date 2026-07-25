@@ -1,4 +1,4 @@
-# run_ultra.py – Einstiegspunkt für die eigenständige .exe (PyInstaller-Build)
+# run_ultra.py – einfacher Einstiegspunkt für den Start aus dem Quellcode
 from ripper_py.ripper import main
 
 if __name__ == "__main__":

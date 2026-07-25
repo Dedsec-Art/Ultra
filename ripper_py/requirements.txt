@@ -12,9 +12,6 @@ PyYAML>=6.0,<7           # Datenverträge: boxset.yaml + settings.yaml
 # apprise                # Push-Benachrichtigung (Telegram/Discord/ntfy …)
 # tvidentify             # inhaltsbasierte Episodenerkennung (Gemini)
 
-# Für den portablen .exe-Build:
-# siehe requirements-build.lock (einschliesslich gepinntem PyInstaller)
-
 # ─────────────────────────────────────────────────────────────────────
 # Externe PROGRAMME (NICHT via pip – separat installieren):
 #   MakeMKV         (Pflicht)     https://www.makemkv.com

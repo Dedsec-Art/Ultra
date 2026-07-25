@@ -205,7 +205,7 @@ def main():
     # Isolierter Spezialmodus fuer die virtuelle Disc-Menueabfrage. Er muss
     # VOR Single-Instance-Mutex, Splash und GUI-Imports dispatchen, damit der
     # Helfer neben der laufenden Hauptanwendung existieren kann. Im
-    # PyInstaller-Build wird dafuer dieselbe EXE erneut gestartet.
+    # Eine gebündelte Anwendung startet dafür denselben Prozess erneut.
     if sys.argv[1:2] == ["--virtual-menu-helper"]:
         try:
             from ripper_py.core.virtual_menu_helper import helper_main

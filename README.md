@@ -67,7 +67,6 @@ einsammelt.
 ## Dokumentation
 
 - [Benutzeranleitung](ANLEITUNG.md)
-- [Portabler Build](LIESMICH_Portabel.md)
 - [Funktionshandbuch](ripper_py/Ultra-Handbuch.md)
 - [Sicherheits- und Robustheitsanalyse](ANALYSE_SICHERHEIT_ROBUSTHEIT.md)
 - [UI-Designsystem](UI_DESIGN_SYSTEM.md)

@@ -204,16 +204,13 @@ der Härtung; offene Grenzen werden ausdrücklich genannt.
   Ansicht und schloss es sauber. Das nach dem Lazy-Aufbau mögliche
   Ansichts-Layering ist behoben und durch einen Regressionstest abgesichert.
 
-## Installation und Build
+## Installation
 
-- `pyproject.toml` deklariert Python `>=3.10,<3.15`; Setup und Build prüfen
-  denselben Vertrag vor dem ersten Paketzugriff.
-- Setup installiert in `.venv`, der Portable-Build in `.build-venv`. Beide
-  verwenden vollständig gepinnte Universal-Lockdateien mit SHA-256 für jede
-  transitive Abhängigkeit, `--require-hashes` und `--only-binary=:all:`.
-- PyInstaller ist ebenfalls gepinnt. Der Build führt kein ungepinntes
-  pip-Upgrade aus, deaktiviert eine externe UPX-Abhängigkeit und protokolliert
-  die eingesetzte Python-Version.
+- `pyproject.toml` deklariert Python `>=3.10,<3.15`; das Setup prüft denselben
+  Vertrag vor dem ersten Paketzugriff.
+- Setup installiert ausschließlich in `.venv` und verwendet die vollständig
+  gepinnte Universal-Lockdatei mit SHA-256 für jede transitive Abhängigkeit,
+  `--require-hashes` und `--only-binary=:all:`.
 
 ## Legacy-Schnittstelle
 

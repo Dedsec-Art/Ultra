@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import stat
 import uuid
+import secrets
 from pathlib import Path
 from datetime import datetime
 from typing import Callable
@@ -1291,12 +1292,17 @@ class RipEngine:
 
     @staticmethod
     def _new_partial_path(final_path: Path) -> Path:
-        """Eindeutiger Teildateipfad neben dem Ziel (gleiches Dateisystem)."""
-        p = Path(final_path)
-        token = f"{os.getpid()}-{threading.get_ident()}-{time.time_ns()}"
-        suffix = p.suffix or ".mkv"
-        stem = p.stem if p.suffix else p.name
-        return p.with_name(f".{stem}.{token}.partial{suffix}")
+        """Kollisionsresistenter Teildateipfad neben dem Ziel; wirft nie."""
+        try:
+            p = Path(final_path)
+            token = (
+                f"{os.getpid()}-{threading.get_ident()}-{time.time_ns()}-"
+                f"{secrets.token_hex(16)}")
+            suffix = p.suffix or ".mkv"
+            stem = p.stem if p.suffix else p.name
+            return p.with_name(f".{stem}.{token}.partial{suffix}")
+        except Exception:
+            return Path()
 
     def _validate_output(self, mkv_path: Path, *, expected_video: int,
                          expected_audio: int,

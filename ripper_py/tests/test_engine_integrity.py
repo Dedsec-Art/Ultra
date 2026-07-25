@@ -165,11 +165,25 @@ class TestAtomicRipCommit(unittest.TestCase):
     def test_partial_liegt_neben_ziel_und_ist_eindeutig(self):
         with tempfile.TemporaryDirectory() as td:
             target = Path(td) / "episode.mkv"
-            a = RipEngine._new_partial_path(target)
-            b = RipEngine._new_partial_path(target)
+            with (patch.object(engine_mod.os, "getpid", return_value=820),
+                  patch.object(engine_mod.threading, "get_ident",
+                               return_value=2288),
+                  patch.object(engine_mod.time, "time_ns",
+                               return_value=1785001034060525000),
+                  patch.object(engine_mod.secrets, "token_hex",
+                               side_effect=("a" * 32, "b" * 32))):
+                a = RipEngine._new_partial_path(target)
+                b = RipEngine._new_partial_path(target)
             self.assertEqual(a.parent, target.parent)
             self.assertNotEqual(a, b)
             self.assertTrue(a.name.endswith(".partial.mkv"))
+
+    def test_partial_tokenfehler_bricht_fail_closed_ab(self):
+        with patch.object(
+                engine_mod.secrets, "token_hex",
+                side_effect=RuntimeError("kein sicherer Zufall")):
+            self.assertEqual(
+                RipEngine._new_partial_path(Path("episode.mkv")), Path())
 
     def test_cleanup_loescht_nur_eigenen_job(self):
         with tempfile.TemporaryDirectory() as td:
