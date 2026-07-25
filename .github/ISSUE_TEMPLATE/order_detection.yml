@@ -1,6 +1,6 @@
-name: Reihenfolge-Erkennung melden
-description: Eine falsche oder unsichere Episodenreihenfolge mit anonymisierten Daten melden
-title: "[Reihenfolge] "
+name: Reihenfolge-Erkennung / Episode-order detection
+description: Eine falsche Reihenfolge melden / Report an incorrect or uncertain order using anonymized data
+title: "[Order] "
 labels:
   - bug
   - order-detection
@@ -13,67 +13,73 @@ body:
         relevanten Ausschnitt des Voting-Reports verwenden. Keine Disc-Namen,
         Hashes, Seriennummern, persönlichen Pfade, vollständigen Logs,
         Screenshots aus Medien oder Mediendateien veröffentlichen.
+        Thank you for helping improve episode-order detection. Use neutral
+        labels, rounded runtimes, and only the smallest relevant voting-report
+        excerpt. Do not publish disc names, hashes, serial numbers, personal
+        paths, complete logs, media screenshots, or media files.
   - type: input
     id: version
     attributes:
-      label: Ultra-Version
-      placeholder: "z. B. 2.0.0"
+      label: Ultra-Version / Ultra version
+      placeholder: "z. B. / e.g. 2.0.0"
     validations:
       required: true
   - type: dropdown
     id: source
     attributes:
-      label: Quellentyp
+      label: Quellentyp / Source type
       options:
         - Blu-ray
         - DVD
         - ISO
-        - BDMV-Ordner
-        - Anderer anonymisierter Testfall
+        - BDMV-Ordner / BDMV folder
+        - Anderer anonymisierter Testfall / Other anonymized test case
     validations:
       required: true
   - type: dropdown
     id: confidence
     attributes:
-      label: Angezeigter Status
+      label: Angezeigter Status / Displayed status
       options:
-        - bestätigt
-        - wahrscheinlich
-        - unsicher
-        - ungeprüft
-        - nicht bekannt
+        - bestätigt / confirmed
+        - wahrscheinlich / likely
+        - unsicher / uncertain
+        - ungeprüft / unverified
+        - nicht bekannt / unknown
     validations:
       required: true
   - type: textarea
     id: observed
     attributes:
-      label: Erkannte Reihenfolge
-      description: Neutrale Titel wie A, B, C und gerundete Laufzeiten verwenden.
+      label: Erkannte Reihenfolge / Detected order
+      description: Neutrale Titel und gerundete Laufzeiten verwenden. / Use neutral labels such as A, B, C and rounded runtimes.
       placeholder: "A (ca. 24 min) → C (ca. 24 min) → B (ca. 24 min)"
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Erwartete Reihenfolge und Prüfung
-      description: Wie lautet die richtige Folge und wie wurde sie ohne private Daten bestätigt?
-      placeholder: "A → B → C; durch manuelle Menüauswahl bestätigt"
+      label: Erwartete Reihenfolge und Prüfung / Expected order and verification
+      description: Wie wurde die richtige Folge ohne private Daten bestätigt? / What is the correct order, and how was it verified without private data?
+      placeholder: "A → B → C; durch manuelle Menüauswahl bestätigt / verified using manual menu selection"
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: Bereinigte Stimmen und Widersprüche
+      label: Bereinigte Stimmen und Widersprüche / Sanitized votes and conflicts
       description: |
         Nur Quellennamen, Konfidenz und anonymisierte Reihenfolgen aus dem
         Voting-Report nennen, zum Beispiel „Menü: A-B-C; Laufzeit: stumm“.
+        Include only source names, confidence, and anonymized orders from the
+        voting report, for example “Menu: A-B-C; Runtime: abstained.”
       render: text
   - type: checkboxes
     id: privacy
     attributes:
-      label: Datenschutz und Rechte
+      label: Datenschutz und Rechte / Privacy and rights
       options:
-        - label: Ich habe alle Zugangsdaten, Disc-Kennungen, Hashes, persönlichen Pfade und privaten Medieninformationen entfernt.
+        - label: Ich habe alle Zugangsdaten, Disc-Kennungen, Hashes, persönlichen Pfade und privaten Medieninformationen entfernt. / I removed all credentials, disc identifiers, hashes, personal paths, and private media information.
           required: true
-        - label: Ich lade keine urheberrechtlich geschützten Medien, Screenshots oder vollständigen Logs hoch.
+        - label: Ich lade keine urheberrechtlich geschützten Medien, Screenshots oder vollständigen Logs hoch. / I will not upload copyrighted media, screenshots, or complete logs.
           required: true

@@ -1,5 +1,7 @@
 # Ultra – Anleitung
 
+**Sprache:** Deutsch · [English](ANLEITUNG.en.md)
+
 Kurzer Spickzettel, wie Ultra bedient wird.
 
 > **Hinweis zum Start:** Direkt nach dem Doppelklick erscheint ein kleines
@@ -78,9 +80,11 @@ und die Windows-Details-Datei (.xmp).
   **Track-Statistik**. Auch die lassen sich mit ✕ entfernen — das
   Erstell-Programm wird dabei längenerhaltend aus dem Header getilgt,
   die Datei bleibt zu 100 % gültig und die Streams byte-identisch.
-- **🔒 1:1-Garantie:** Video, Audio und Untertitel bleiben **byte-identisch**
-  zur Disc. Alle Details liegen nur im Container-Kopf (mkvpropedit) bzw. in
-  der .xmp-Datei daneben — am Inhalt ändert sich nichts. Die Karte warnt,
+- **🔒 1:1-Garantie:** Die gewählten Video-, Audio- und Untertitelstreams
+  bleiben **byte-identisch zu ihren Quellstreams** und werden im 1:1-Workflow
+  nie neu kodiert. Alle Details liegen nur im Container-Kopf (mkvpropedit)
+  bzw. in der .xmp-Datei daneben — an den Streams ändert sich nichts. Die Karte
+  warnt,
   falls „Automatisch komprimieren"/„Lautstärke angleichen" aktiv ist (das
   würde den Inhalt verändern).
 - **Windows:** Der Explorer hat für MKV keinen eigenen Eigenschaften-Leser —
@@ -94,7 +98,9 @@ Rippt den aktuell gewählten Titel mit den gewählten Spuren. Ausgabe nach Jelly
 ```
 <Ausgabe>\<Name>\Staffel 02\S02E01 - Episodentitel.mkv
 ```
-Sind **alle** Spuren ausgewählt, wird die Datei 1:1 schnell umbenannt (bitgenau). Wählst du Spuren ab, wird verlustfrei neu zusammengesetzt.
+Sind **alle** Spuren ausgewählt, wird die Datei schnell umbenannt; die gewählten
+Streams bleiben dabei byte-identisch. Wählst du Spuren ab, wird ohne
+Neukodierung der verbleibenden Streams neu zusammengesetzt.
 
 ### Sicherheitskopien und vorhandene Ziele
 

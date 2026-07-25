@@ -3,19 +3,19 @@ changelog:
     labels:
       - skip-changelog
   categories:
-    - title: Neue Funktionen
+    - title: Neue Funktionen / New features
       labels:
         - enhancement
-    - title: Fehlerbehebungen
+    - title: Fehlerbehebungen / Bug fixes
       labels:
         - bug
-    - title: Dokumentation
+    - title: Dokumentation / Documentation
       labels:
         - documentation
-    - title: Abhängigkeiten und Automatisierung
+    - title: Abhängigkeiten und Automatisierung / Dependencies and automation
       labels:
         - dependencies
         - github_actions
-    - title: Weitere Beiträge
+    - title: Weitere Beiträge / Other contributions
       labels:
         - "*"

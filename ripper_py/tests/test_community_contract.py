@@ -13,6 +13,7 @@ class TestCommunityContract(unittest.TestCase):
     def test_readme_verlinkt_alle_community_einstiege(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
         for expected in (
+                "(README.en.md)",
                 "https://github.com/Dedsec-Art/Ultra/discussions",
                 "https://github.com/Dedsec-Art/Ultra/issues/new/choose",
                 "https://github.com/Dedsec-Art/Ultra/pulls",
@@ -21,6 +22,40 @@ class TestCommunityContract(unittest.TestCase):
                 "(SECURITY.md)"):
             with self.subTest(expected=expected):
                 self.assertIn(expected, text)
+
+    def test_englische_dokumentation_ist_vollstaendig_verlinkt(self):
+        pairs = (
+            ("README.en.md", "README.md"),
+            ("ANLEITUNG.en.md", "ANLEITUNG.md"),
+            ("CHANGELOG.en.md", "CHANGELOG.md"),
+            ("CONTRIBUTING.en.md", "CONTRIBUTING.md"),
+            ("SECURITY.en.md", "SECURITY.md"),
+            ("SUPPORT.en.md", "SUPPORT.md"),
+            ("CODE_OF_CONDUCT.en.md", "CODE_OF_CONDUCT.md"),
+        )
+        for english, german in pairs:
+            with self.subTest(document=english):
+                text = (ROOT / english).read_text(encoding="utf-8")
+                self.assertIn(f"({german})", text)
+        readme = (ROOT / "README.en.md").read_text(encoding="utf-8")
+        for expected in (
+                "(ANLEITUNG.en.md)",
+                "(CONTRIBUTING.en.md)",
+                "(CODE_OF_CONDUCT.en.md)",
+                "(SECURITY.en.md)",
+                "https://github.com/Dedsec-Art/Ultra/discussions",
+                "https://github.com/Dedsec-Art/Ultra/issues/new/choose",
+                "https://github.com/Dedsec-Art/Ultra/pulls"):
+            with self.subTest(expected=expected):
+                self.assertIn(expected, readme)
+
+    def test_security_verweist_auf_vertrauliches_meldeformular(self):
+        url = ("https://github.com/Dedsec-Art/Ultra/"
+               "security/advisories/new")
+        for document in ("SECURITY.md", "SECURITY.en.md"):
+            with self.subTest(document=document):
+                text = (ROOT / document).read_text(encoding="utf-8")
+                self.assertIn(url, text)
 
     def test_codeowners_fordert_review_des_projektinhabers_an(self):
         text = (ROOT / ".github" / "CODEOWNERS").read_text(
@@ -69,6 +104,11 @@ class TestCommunityContract(unittest.TestCase):
                 "vollständigen logs", "keine urheberrechtlich"):
             with self.subTest(warning=warning):
                 self.assertIn(warning, rendered)
+        for english_warning in (
+                "episode-order detection", "personal paths",
+                "complete logs", "copyrighted media"):
+            with self.subTest(english_warning=english_warning):
+                self.assertIn(english_warning, rendered)
 
     def test_support_verweist_auf_diskussionen_issues_und_security(self):
         text = (ROOT / "SUPPORT.md").read_text(encoding="utf-8")

@@ -1,5 +1,7 @@
 # Ultra
 
+**Sprache:** Deutsch · [English](README.en.md)
+
 Ultra ist eine Windows-Desktopanwendung zum verlustfreien Archivieren eigener
 DVDs und Blu-rays mit MakeMKV. Die Anwendung unterstützt Serien-Discs,
 ISO-/BDMV-Quellen, eine konservative Reihenfolge-Erkennung, Spurwahl,

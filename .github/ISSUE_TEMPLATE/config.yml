@@ -1,5 +1,5 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Fragen und gemeinsamer Austausch
+  - name: Fragen und gemeinsamer Austausch / Questions and discussion
     url: https://github.com/Dedsec-Art/Ultra/discussions
-    about: Für Bedienfragen, offene Ideen und Gespräche, die noch kein konkretes Issue benötigen.
+    about: Für Bedienfragen und offene Ideen / For usage questions and early ideas that do not require a concrete issue yet.

@@ -1,6 +1,6 @@
-name: Verbesserung vorschlagen
-description: Eine neue Funktion oder Bedienverbesserung vorschlagen
-title: "[Idee] "
+name: Verbesserung vorschlagen / Suggest an improvement
+description: Eine neue Funktion vorschlagen / Suggest a feature or usability improvement
+title: "[Feature] "
 labels:
   - enhancement
 body:
@@ -9,31 +9,33 @@ body:
       value: |
         Bitte den Anwendungsfall beschreiben, ohne private Disc-, Konto- oder
         Systemdaten zu veröffentlichen.
+        Describe the use case without disclosing private disc, account, or
+        system information.
   - type: textarea
     id: use_case
     attributes:
-      label: Anwendungsfall
-      description: Welches Problem soll gelöst werden?
+      label: Anwendungsfall / Use case
+      description: Welches Problem soll gelöst werden? / What problem should be solved?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Gewünschte Lösung
-      description: Wie sollte sich Ultra verhalten?
+      label: Gewünschte Lösung / Proposed solution
+      description: Wie sollte sich Ultra verhalten? / How should Ultra behave?
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternativen
-      description: Welche anderen Lösungen wurden bereits erwogen?
+      label: Alternativen / Alternatives
+      description: Welche anderen Lösungen wurden bereits erwogen? / What other solutions have you considered?
   - type: checkboxes
     id: safety
     attributes:
-      label: Sicherheitsprüfung
+      label: Sicherheitsprüfung / Safety check
       options:
-        - label: Der Vorschlag bewahrt den verlustfreien 1:1-Workflow oder kennzeichnet Abweichungen ausdrücklich.
+        - label: Der Vorschlag bewahrt den verlustfreien 1:1-Workflow oder kennzeichnet Abweichungen ausdrücklich. / The proposal preserves the lossless 1:1 workflow or clearly identifies any deviation.
           required: true
-        - label: Die Beschreibung enthält keine Zugangsdaten oder personenbezogenen Daten.
+        - label: Die Beschreibung enthält keine Zugangsdaten oder personenbezogenen Daten. / The description contains no credentials or personal data.
           required: true
