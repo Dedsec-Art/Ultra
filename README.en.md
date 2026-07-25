@@ -7,8 +7,9 @@ with MakeMKV while preserving the selected source streams. It supports
 TV-series discs, ISO and BDMV sources, conservative episode-order detection,
 track selection, metadata management, and verifiable 1:1 stream preservation.
 
-> The project documentation is available in English. The application interface
-> itself is currently German.
+> Both the documentation and the application interface are available in
+> English and German. Change the interface under **Settings → Appearance →
+> Language**; the visible application updates immediately.
 
 ## Key features
 
@@ -17,6 +18,7 @@ track selection, metadata management, and verifiable 1:1 stream preservation.
 - support for ISO, BDMV, DVD, and physical-disc sources
 - weighted episode-order detection with fail-closed consensus
 - visible progress during lengthy ISO checks and MakeMKV stages
+- live-switchable English and German application interface
 - Windows DPAPI protection for locally stored API credentials
 - atomic configuration and status files
 - comprehensive test runner with no pytest dependency

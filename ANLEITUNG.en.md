@@ -37,8 +37,15 @@ the specialist functions that were previously in the menu bar.
 All primary actions use a shared design system with a visible keyboard-focus
 indicator, semantic status colors, and standard controls that are at least
 40 px high. Press **Alt+1 through Alt+6** to switch directly between sections.
-The settings offer **System/Hell/Dunkel** (System/Light/Dark), interface
-scaling from 90–150%, and **Bewegung reduzieren** (Reduce motion).
+The settings offer **System/Light/Dark**, interface scaling from 90–150%, and
+**Reduce Motion**.
+
+### Changing the interface language
+
+Open **Settings → Appearance → Language** and select **English** or **German**.
+After you select **Save**, all visible sections update immediately, and Ultra
+remembers the choice for the next launch. This setting never changes media
+names, metadata, language codes, or episode-order detection.
 
 ## Typical workflow
 

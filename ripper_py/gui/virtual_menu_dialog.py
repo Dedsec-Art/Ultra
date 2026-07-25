@@ -20,13 +20,13 @@ from pathlib import Path
 from tkinter import messagebox
 from urllib.parse import quote, unquote
 
-import customtkinter as ctk
-
 from ..core.virtual_menu import (MAX_CANDIDATES, VirtualMenuTrace,
                                  parse_playlist_evidence,
                                  validate_trace_context)
 from ..core.virtual_menu_helper import TraceSnapshot, VirtualMenuRuntime
 from ..core.source_binding import bdmv_source_fingerprint
+from . import localized_ctk as ctk
+from . import i18n as I18N
 from . import ultra
 from . import theme as T
 
@@ -1208,7 +1208,7 @@ class VirtualMenuOpeningDialog(ctk.CTkToplevel):
                 pass
             self._set_info(
                 "error", "Quellpruefung gestoppt",
-                str(message or "Unbekannter Fehler."))
+                message or "Unbekannter Fehler.")
             try:
                 self._detail.configure(
                     text="Es wurde keine Reihenfolge uebernommen.")
@@ -1615,7 +1615,10 @@ class VirtualMenuDialog(ctk.CTkToplevel):
                 self._schedule_poll()
                 return
             if state in ("error", "timeout", "stopping", "parent-exited"):
-                self._fail(str(status.get("error") or "Der Menuehelfer wurde beendet."))
+                runtime_error = status.get("error")
+                self._fail(
+                    (I18N.raw_text(runtime_error) if runtime_error
+                     else "Der Menuehelfer wurde beendet."))
                 return
             if time.monotonic() - self._started_at >= _START_TIMEOUT_SECONDS:
                 self._fail("Das Blu-ray-Menue war nach 30 Sekunden nicht bereit.")
@@ -2130,7 +2133,9 @@ class VirtualMenuDialog(ctk.CTkToplevel):
             self._cancel_callbacks()
             self._set_controls(False)
             self._set_phase("error")
-            self._set_info("error", "Menueabfrage gestoppt", str(message or "Unbekannter Fehler."))
+            self._set_info(
+                "error", "Menueabfrage gestoppt",
+                message or "Unbekannter Fehler.")
             if self._checkpoint is not None:
                 self._trace.cancel_checkpoint(self._checkpoint)
             self._checkpoint = None

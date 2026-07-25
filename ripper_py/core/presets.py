@@ -17,6 +17,11 @@ import json
 from pathlib import Path
 
 
+# UI-local preferences must never be imported through a rip preset.  A preset
+# describes media processing, not the language in which controls are shown.
+NON_PRESET_KEYS = frozenset({"Language"})
+
+
 # ── Mitgelieferte Beispiel-Profile ────────────────────────────────────────────
 # Nur sinnvolle, konservative Voreinstellungen – jederzeit im GUI überschreibbar.
 # Die Namen sagen, WAS das Profil tut; PRESET_INFO liefert die Langbeschreibung.
@@ -112,7 +117,7 @@ def known_keys():
     """Menge gültiger Konfig-Schlüssel (aus ``config.DEFAULTS``). Leere Menge,
     falls config nicht importierbar ist (dann wird nicht gefiltert). Wirft nie."""
     try:
-        return set(_config_mod().DEFAULTS.keys())
+        return set(_config_mod().DEFAULTS.keys()) - set(NON_PRESET_KEYS)
     except Exception:
         return set()
 
@@ -122,11 +127,20 @@ def known_keys():
 def validate_preset(preset, allowed=None):
     """Behält nur erlaubte Schlüssel und wandelt Werte in Strings. Pure.
 
-    allowed=None → nutzt ``known_keys()``; leere Menge → nicht filtern."""
-    allowed = known_keys() if allowed is None else set(allowed)
+    ``allowed=None`` nutzt ``known_keys()``; nur wenn diese Ermittlung
+    fehlschlägt (leere Menge), wird kompatibel nicht gefiltert. Eine explizit
+    übergebene leere Menge erlaubt dagegen keinen Schlüssel."""
+    if allowed is None:
+        allowed = known_keys() - set(NON_PRESET_KEYS)
+        filter_keys = bool(allowed)
+    else:
+        allowed = set(allowed) - set(NON_PRESET_KEYS)
+        filter_keys = True
     out = {}
     for k, v in (preset or {}).items():
-        if allowed and k not in allowed:
+        if k in NON_PRESET_KEYS:
+            continue
+        if filter_keys and k not in allowed:
             continue
         out[str(k)] = str(v)
     return out
@@ -150,9 +164,14 @@ def current_as_preset(cfg, base=None, keys=None):
         except Exception:
             base = {}
     if keys is not None:
-        return {k: str(cfg.get(k, "")) for k in keys if k in cfg}
+        return {
+            k: str(cfg.get(k, ""))
+            for k in keys
+            if k in cfg and k not in NON_PRESET_KEYS}
     out = {}
     for k, v in (cfg or {}).items():
+        if k in NON_PRESET_KEYS:
+            continue
         if str(base.get(k, None)) != str(v):
             out[k] = str(v)
     return out

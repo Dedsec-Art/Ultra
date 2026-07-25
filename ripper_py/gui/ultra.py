@@ -4,11 +4,11 @@
 # Abschnitts-Labels, Sidebar-Navigation mit Badge/Puls-Punkt, Statistik-Zellen),
 # damit main_window/dialogs/batch dieselbe Formensprache nutzen.
 
-import tkinter as tk
 from collections.abc import Mapping, Sequence
 
-import customtkinter as ctk
-
+from . import localized_ctk as ctk
+from . import localized_tk as tk
+from . import i18n as I18N
 from . import theme as T
 
 
@@ -756,12 +756,16 @@ class UltraInfoBar(ctk.CTkFrame):
                                  text_color=style["foreground"])
             clean_title = str(title or "").strip()
             severity_label = style["label"]
-            heading = (clean_title if clean_title.casefold().startswith(
-                severity_label.casefold()) else
-                f"{severity_label}: {clean_title}" if clean_title else severity_label)
+            heading = (
+                title
+                if clean_title.casefold().startswith(
+                    severity_label.casefold())
+                else I18N.localized_text(
+                    severity_label, ": ", title)
+                if clean_title else severity_label)
             self._title.configure(text=heading,
                                   text_color=style["foreground"])
-            self._message.configure(text=str(message or ""))
+            self._message.configure(text=message or "")
 
             self._action = action if callable(action) else None
             clean_action = str(action_text or "").strip()
@@ -918,7 +922,7 @@ class UltraProgressStatus(ctk.CTkFrame):
             self._bar.stop()
             self._bar.configure(progress_color=style["progress_color"])
             self._title.configure(text=str(title or "Quellenprüfung"))
-            self._detail.configure(text=str(detail or ""))
+            self._detail.configure(text=detail or "")
             self._value.configure(text_color=style["text_color"])
 
             if normalized == "complete":
@@ -1057,7 +1061,10 @@ def chip(parent, text, fg=None, txt=None, font_size=10,
             str(variant).lower(), _CHIP_VARIANTS["neutral"])
     except Exception:
         default_fg, default_txt = _CHIP_VARIANTS["neutral"]
-    return ctk.CTkLabel(parent, text=f"  {text}  ", corner_radius=10,
+    return ctk.CTkLabel(
+                        parent,
+                        text=I18N.localized_text("  ", text, "  "),
+                        corner_radius=10,
                         fg_color=fg or default_fg,
                         text_color=txt or default_txt,
                         font=ui(font_size, "bold"),
@@ -1129,7 +1136,10 @@ class NavButton(ctk.CTkFrame):
         self._pulse_after_id = None
 
         self._btn = UltraButton(
-            self, variant="subtle", text=f"{icon}   {text}", command=command,
+            self, variant="subtle",
+            text=I18N.localized_text(
+                I18N.raw_text(f"{icon}   "), text),
+            command=command,
             height=T.CONTROL_HEIGHT_MD, corner_radius=T.R_ROW, anchor="w",
             text_color=T.C_INK2, font=ui(13, "bold"))
         self._btn.pack(fill="both", expand=True)

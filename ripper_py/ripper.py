@@ -25,6 +25,41 @@ _INSTANCE_MUTEX_NAME = (
 _ERROR_ALREADY_EXISTS = 183
 
 
+def _tr(text):
+    """Translate startup copy without making localization a startup blocker."""
+    try:
+        from ripper_py.gui import i18n
+        return i18n.translate_text(text)
+    except BaseException:
+        try:
+            return str(text)
+        except BaseException:
+            return ""
+
+
+def _raw_text(text):
+    """Preserve startup exception/path text even when dialogs are localized."""
+    try:
+        from ripper_py.gui import i18n
+        return i18n.raw_text(text)
+    except BaseException:
+        try:
+            return str(text)
+        except BaseException:
+            return ""
+
+
+def _activate_saved_language() -> str:
+    """Load only the UI language before splash and early error dialogs."""
+    try:
+        from ripper_py.core.config import load_config
+        from ripper_py.gui import i18n
+        return i18n.set_language(
+            load_config().get("Language", "de"), refresh=False)
+    except BaseException:
+        return "de"
+
+
 def _windows_current_user_sid() -> str | None:
     """Liefert die SID des angemeldeten Benutzers ohne Shell-Aufruf."""
     token = None
@@ -185,7 +220,7 @@ def _make_splash():
         s.configure(bg=bg, highlightthickness=1, highlightbackground=sub)
         tk.Label(s, text="Ultra", font=("Georgia", 24), bg=bg,
                  fg=ink).pack(pady=(20, 0))
-        tk.Label(s, text="Ultra wird gestartet …",
+        tk.Label(s, text=_tr("Ultra wird gestartet …"),
                  font=("Segoe UI", 10), bg=bg, fg=sub).pack()
         s.update()
         return s
@@ -212,6 +247,7 @@ def main():
             return helper_main(sys.argv[2:])
         except BaseException:
             return 5
+    _activate_saved_language()
     if not _acquire_single_instance():
         try:
             import tkinter as tk
@@ -222,7 +258,7 @@ def main():
                         "beendet, damit ein laufender Rip geschützt bleibt.")
             root.destroy()
         except Exception:
-            print("Ultra laeuft bereits; zweite Instanz beendet.")
+            print(_tr("Ultra laeuft bereits; zweite Instanz beendet."))
         return
 
     # DPI-Awareness (Windows High-DPI)
@@ -248,7 +284,9 @@ def main():
                 "Bitte setup.bat ausführen oder:\n"
                 "pip install customtkinter pillow")
         except Exception:
-            print("FEHLER: customtkinter nicht installiert. 'pip install customtkinter'")
+            print(_tr(
+                "FEHLER: customtkinter nicht installiert. "
+                "'pip install customtkinter'"))
         sys.exit(1)
 
     try:
@@ -260,9 +298,11 @@ def main():
             import tkinter.messagebox as mb
             import tkinter as tk
             r = tk.Tk(); r.withdraw()
-            mb.showerror("Import-Fehler", str(e) + "\n\n" + str(ERR_FILE))
+            mb.showerror(
+                "Import-Fehler",
+                _raw_text(str(e) + "\n\n" + str(ERR_FILE)))
         except Exception:
-            print("Import-Fehler:", e)
+            print(_tr("Import-Fehler:"), e)
         sys.exit(1)
 
     try:

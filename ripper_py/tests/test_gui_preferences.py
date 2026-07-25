@@ -19,6 +19,20 @@ class TestThemePreferences(unittest.TestCase):
             self.assertEqual(P.theme_from_label(label), stored)
 
 
+class TestLanguagePreferences(unittest.TestCase):
+    def test_language_labels_roundtrip(self):
+        self.assertEqual(P.language_label("de"), "Deutsch")
+        self.assertEqual(P.language_label("en-US"), "Englisch")
+        for value in ("Deutsch", "German", "de"):
+            self.assertEqual(P.language_from_label(value), "de")
+        for value in ("Englisch", "English", "en"):
+            self.assertEqual(P.language_from_label(value), "en")
+
+    def test_unknown_language_is_safely_german(self):
+        for value in (None, "", "fr", object()):
+            self.assertEqual(P.normalize_language(value), "de")
+
+
 class TestScalingPreferences(unittest.TestCase):
     def test_scaling_accepts_percent_and_comma(self):
         self.assertEqual(P.scaling_percent("125%"), 125)

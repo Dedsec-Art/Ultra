@@ -2,10 +2,11 @@
 #
 # SettingsPanel: einbettbares Einstellungs-Formular (View „Einstellungen").
 # SettingsDialog: Kompatibilitaets-Wrapper als Toplevel um das Panel.
-import tkinter as tk
 from tkinter import filedialog
 from pathlib import Path
-import customtkinter as ctk
+
+from . import localized_ctk as ctk
+from . import localized_tk as tk
 
 from ..core.utils import format_size
 from . import ultra
@@ -40,7 +41,8 @@ class FilmDoneDialog(ctk.CTkToplevel):
         ctk.CTkLabel(f, text="✓  Film gespeichert", font=ultra.subtitle(),
                      text_color=T.C_SUCCESS_INK).pack(anchor="w")
         ctk.CTkLabel(f, text=mkv_path.name, wraplength=430, justify="left",
-                     font=ultra.mono(11), text_color=T.C_INK).pack(anchor="w", pady=(8, 0))
+                     font=ultra.mono(11), text_color=T.C_INK,
+                     localize=False).pack(anchor="w", pady=(8, 0))
         ctk.CTkLabel(f, text=f"Größe: {sz}", font=ultra.ui(12),
                      text_color=T.C_INK2).pack(anchor="w")
 
@@ -98,7 +100,8 @@ class SerieDoneDialog(ctk.CTkToplevel):
                      font=ultra.subtitle(),
                      text_color=T.C_SUCCESS_INK).pack(anchor="w")
         ctk.CTkLabel(f, text=mkv_path.name, wraplength=430, justify="left",
-                     font=ultra.mono(11), text_color=T.C_INK).pack(anchor="w", pady=(8, 0))
+                     font=ultra.mono(11), text_color=T.C_INK,
+                     localize=False).pack(anchor="w", pady=(8, 0))
         ctk.CTkLabel(f, text=f"Größe: {sz}", font=ultra.ui(12),
                      text_color=T.C_INK2).pack(anchor="w")
         if audio_tracks:
@@ -265,6 +268,30 @@ class SettingsPanel(ctk.CTkFrame):
         self._hint(cT, "System folgt automatisch der Windows-Einstellung. "
                        "Hell und Dunkel verwenden die kontrastgeprüfte warme "
                        "Ultra-Palette mit Terracotta-Akzent.")
+        ctk.CTkLabel(cT, text="Sprache", anchor="w", font=ultra.body(),
+                     text_color=T.C_INK).pack(
+                         fill="x", padx=16, pady=(6, 0))
+        self._language_var = ctk.StringVar(
+            value=UI_PREFS.language_label(
+                self._cfg.get("Language", "de")))
+        ctk.CTkOptionMenu(
+            cT, variable=self._language_var,
+            values=["Deutsch", "Englisch"],
+            height=T.CONTROL_HEIGHT_MD,
+            corner_radius=T.R_FIELD,
+            fg_color=T.C_FIELD, button_color=T.C_ACCENT,
+            button_hover_color=T.C_ACCENT_H,
+            text_color=T.C_INK, font=ultra.body(),
+            dropdown_fg_color=T.C_PAPER,
+            dropdown_text_color=T.C_INK,
+            dropdown_hover_color=T.C_ACCENT_SOFT).pack(
+                fill="x", padx=16, pady=(0, 2))
+        self._hint(
+            cT,
+            "Die Sprache der Oberfläche wird sofort nach dem Speichern "
+            "umgestellt. Fachwerte, Dateinamen und Metadaten bleiben "
+            "unverändert.")
+        self._cfg_vars["Language"] = self._language_var
         self._option(cT, "Oberflächen-Skalierung", "UIScaling",
                      [f"{value}%" for value in UI_PREFS.SCALING_CHOICES],
                      f"{UI_PREFS.SCALING_DEFAULT_PERCENT}%")
@@ -281,9 +308,11 @@ class SettingsPanel(ctk.CTkFrame):
                        "„Anime-JP“). Danach unten „Speichern“ nicht vergessen.")
         prow = ctk.CTkFrame(cP, fg_color="transparent")
         prow.pack(fill="x", padx=16, pady=(2, 4))
+        _preset_names, _localized_presets = self._preset_choices()
         self._preset_var = ctk.StringVar(value=self._cfg.get("LastPreset", "") or "–")
         self._preset_menu = ctk.CTkOptionMenu(
-            prow, variable=self._preset_var, values=self._preset_names(),
+            prow, variable=self._preset_var, values=_preset_names,
+            localize_values=_localized_presets,
             height=32, corner_radius=T.R_CHIP, fg_color=T.C_FIELD,
             button_color=T.C_ACCENT, button_hover_color=T.C_ACCENT_H,
             text_color=T.C_INK, font=ultra.ui(12),
@@ -317,7 +346,6 @@ class SettingsPanel(ctk.CTkFrame):
                      ["Jellyfin", "Plex", "Kodi", "Custom"], "Jellyfin")
         self._row(c2, "Custom-Muster (bei Ordner-Format „Custom“)",
                   "CustomPattern", "{name} ({year})/{name} ({year}).mkv")
-        self._option(c2, "Sprache", "Language", ["de", "en"], "de")
         self._pad(c2)
 
         # ── Schlüssel ──────────────────────────────────────────────────────
@@ -480,14 +508,19 @@ class SettingsPanel(ctk.CTkFrame):
     # ── Presets ──────────────────────────────────────────────────────────────
 
     def _preset_names(self):
+        names, _localized = self._preset_choices()
+        return names
+
+    def _preset_choices(self):
         try:
             from ..core import presets as P
             from ..core.config import APP_DIR
             store = P.load_presets(APP_DIR / "presets.json")
-            names = P.list_presets(P.merged(store))
-            return names or ["–"]
+            names = P.list_presets(P.merged(store)) or ["–"]
+            localized = set(P.BUILTIN_PRESETS) - set(store)
+            return names, localized
         except Exception:
-            return ["–"]
+            return ["–"], set()
 
     def _apply_preset_clicked(self):
         name = self._preset_var.get()
@@ -532,7 +565,9 @@ class SettingsPanel(ctk.CTkFrame):
             store  = P.load_presets(path)
             store  = P.upsert_preset(store, name, preset)
             P.save_presets(path, store)
-            self._preset_menu.configure(values=self._preset_names())
+            names, localized = self._preset_choices()
+            self._preset_menu.configure(
+                values=names, localize_values=localized)
             self._preset_var.set(name)
         except Exception as e:
             import tkinter.messagebox as mb
@@ -553,6 +588,8 @@ class SettingsPanel(ctk.CTkFrame):
             cfg["Theme"] = UI_PREFS.theme_from_label(self._theme_var.get())
             cfg["UIScaling"] = str(UI_PREFS.scaling_percent(
                 cfg.get("UIScaling", UI_PREFS.SCALING_DEFAULT_PERCENT)))
+            cfg["Language"] = UI_PREFS.language_from_label(
+                self._language_var.get())
         except Exception:
             pass
         # Laufwerks-Tempo: Anzeige-Label -> MakeMKV-Wert ("", "0=16", "0=8")

@@ -8,13 +8,14 @@ import threading
 import math
 from pathlib import Path
 from dataclasses import dataclass
-import customtkinter as ctk
-import tkinter as tk
+from . import localized_ctk as ctk
+from . import localized_tk as tk
 
 from ..core.engine  import RipEngine, RipJob, RipProgress
 from ..core.config import load_progress
 from . import ultra
 from . import theme as T
+from . import i18n as I18N
 
 
 @dataclass
@@ -43,8 +44,10 @@ class BatchPanel(ctk.CTkFrame):
         self._current: BatchEntry | None = None
         self._lock     = threading.Lock()
         self._on_change = on_change          # informiert z.B. den Sidebar-Badge
+        self._log_lines: list[tuple[str, str]] = []
 
         self._build_ui()
+        I18N.register_refresher(self)
         self._refresh_loop()
 
     # ── UI ───────────────────────────────────────────────────────────────────
@@ -108,7 +111,7 @@ class BatchPanel(ctk.CTkFrame):
 
         widths = {"Nr": 44, "Name": 260, "Status": 90, "Fortschritt": 100, "Ausgabe": 280}
         for c in cols:
-            self._tv.heading(c, text=c)
+            self._tv.heading(c, text=I18N.translate_text(c))
             self._tv.column(c, width=widths.get(c, 100), anchor="w")
 
         # Log-Bereich
@@ -286,8 +289,12 @@ class BatchPanel(ctk.CTkFrame):
                         self._pbar.set(value / 100.0)
                         active_phase = phase_text or "Wird verarbeitet"
                         self._lbl_status.configure(
-                            text=(f"{job_label} · {active_phase} · "
-                                  f"{value:.0f} %"),
+                            text=I18N.localized_text(
+                                I18N.raw_text(job_label),
+                                I18N.raw_text(" · "),
+                                I18N.reviewed_text_or_raw(active_phase),
+                                I18N.raw_text(
+                                    f" · {value:.0f} %")),
                             text_color=T.C_INK2)
                     except Exception:
                         pass
@@ -349,7 +356,9 @@ class BatchPanel(ctk.CTkFrame):
                         "Fehler": "error"}.get(e.status, "waiting")
                 out  = str(e.out_path.name) if e.out_path else ""
                 self._tv.insert("", "end",
-                                values=(i, e.label, e.status, pct, out),
+                                values=(
+                                    i, e.label,
+                                    I18N.translate_text(e.status), pct, out),
                                 tags=(tags,))
         total  = len(self._queue)
         done   = sum(1 for e in self._queue if e.status in ("Fertig", "Fehler"))
@@ -358,8 +367,12 @@ class BatchPanel(ctk.CTkFrame):
         if current is not None and current.status == "Läuft":
             phase = str(current.phase or "Wird verarbeitet")
             self._lbl_status.configure(
-                text=(f"{current.label} · {phase} · "
-                      f"{current.progress:.0f} %"),
+                text=I18N.localized_text(
+                    I18N.raw_text(current.label),
+                    I18N.raw_text(" · "),
+                    I18N.reviewed_text_or_raw(phase),
+                    I18N.raw_text(
+                        f" · {current.progress:.0f} %")),
                 text_color=T.C_INK2)
         else:
             self._lbl_status.configure(
@@ -379,13 +392,52 @@ class BatchPanel(ctk.CTkFrame):
 
     def _log_line(self, msg: str):
         def _do():
+            try:
+                import datetime
+                ts = datetime.datetime.now().strftime("%H:%M:%S")
+                self._log_lines.append((ts, str(msg)))
+                if len(self._log_lines) > 2000:
+                    del self._log_lines[:500]
+                self._log.configure(state="normal")
+                self._log.insert(
+                    "end", f"[{ts}] {I18N.translate_text(msg)}\n")
+                self._log.see("end")
+                self._log.configure(state="disabled")
+            except BaseException:
+                pass
+        self.after(0, _do)
+
+    def _render_log(self):
+        """Render canonical queue messages in the current UI language."""
+        try:
             self._log.configure(state="normal")
-            import datetime
-            ts = datetime.datetime.now().strftime("%H:%M:%S")
-            self._log.insert("end", f"[{ts}] {msg}\n")
+            self._log.delete("1.0", "end")
+            for ts, message in self._log_lines:
+                self._log.insert(
+                    "end",
+                    f"[{ts}] {I18N.translate_text(message)}\n")
             self._log.see("end")
             self._log.configure(state="disabled")
-        self.after(0, _do)
+        except BaseException:
+            pass
+
+    def _refresh_language(self):
+        """Refresh native ttk headings and canonical status presentation."""
+        try:
+            for column in ("Nr", "Name", "Status", "Fortschritt", "Ausgabe"):
+                self._tv.heading(
+                    column, text=I18N.translate_text(column))
+            self._refresh_ui()
+            self._render_log()
+        except BaseException:
+            pass
+
+    def destroy(self):
+        I18N.unregister_refresher(self)
+        try:
+            return super().destroy()
+        except BaseException:
+            return None
 
     def shutdown_guard(self) -> bool:
         """True = darf geschlossen werden (fragt bei laufendem Batch nach)."""
