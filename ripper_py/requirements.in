@@ -1,0 +1,7 @@
+# Direkte Laufzeitabhaengigkeiten. Die Installation verwendet die erzeugte,
+# gehashte requirements.lock; diese Datei beschreibt nur die Update-Absicht.
+customtkinter>=5.2.2,<6
+Pillow>=10.0.0,<13
+requests>=2.31.0,<3
+numpy>=1.24,<3
+PyYAML>=6.0,<7

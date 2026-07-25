@@ -1,0 +1,10 @@
+# Globale Pipeline-Einstellungen (Brief §6.3) — Werte, die nicht pro Boxset gelten.
+# Heutiges Pendant: ripper_config.ini; diese Schlüssel werden überführt bzw. gespiegelt.
+content_id_threshold: 0.85   # Contract §5 — konservativ starten, empirisch tunen
+pal_tolerance: 0.08          # relative Laufzeit-Toleranz (±6–8 %, Brief §7.6)
+paths:
+  makemkvcon: "C:/Program Files (x86)/MakeMKV/makemkvcon64.exe"
+  filebot: "filebot"
+api_keys_env:                # Keys über Umgebungsvariablen, nie im Repo (Brief §8)
+  tmdb: TMDB_API_KEY
+  opensubtitles: OPENSUBTITLES_API_KEY

@@ -1,0 +1,27 @@
+# Rein synthetische Boxset-Konfiguration für Dokumentation und Tests.
+series: "Example Series Beta"
+box_id: "example_series_beta_s3"
+tmdb_id: 100002
+ordering_source: disc        # Box als Autorität (Fahrplan §2)
+language:
+  audio_default: "eng"
+  keep_audio: ["eng", "deu"]
+  forced_sub_default: true
+total_discs: 4
+discs:
+  - id: "EXAMPLE_BETA_S3_D1"
+    disc_index: 1
+    season: 3
+    episode_offset: 1        # Folgen 1–6
+  - id: "EXAMPLE_BETA_S3_D2"
+    disc_index: 2
+    season: 3
+    episode_offset: 7        # Folgen 7–12 (Annahme, s. o.)
+  - id: "EXAMPLE_BETA_S3_D3"
+    disc_index: 3
+    season: 3
+    episode_offset: 13       # Folgen 13–18 (Annahme)
+  - id: "EXAMPLE_BETA_S3_D4"
+    disc_index: 4
+    season: 3
+    episode_offset: 19       # Folgen 19–23 (Annahme)

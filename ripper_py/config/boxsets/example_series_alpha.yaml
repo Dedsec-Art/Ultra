@@ -1,0 +1,23 @@
+# Boxset-Konfiguration (Datenvertrag Brief §6.1 / Contract §3.1)
+# Eine Datei pro Boxset unter config/boxsets/.
+series: "Example Series Alpha"
+box_id: "example_series_alpha"  # synthetische Cross-Disc-Verzahnung
+tmdb_id: 100001
+tvdb_id: 200001
+ordering_source: disc        # disc | airdate | dvd | absolute  (Brief §9)
+language:
+  audio_default: "eng"       # ISO-639; via TMDB original_language vorbelegen
+  keep_audio: ["eng", "deu"]
+  forced_sub_default: true
+total_discs: 4
+discs:
+  - id: "EXAMPLE_ALPHA_D1"
+    disc_index: 1
+    season: 1
+    episode_offset: 1        # erste Episodennummer auf dieser Disc (Disc-Order)
+    # episodes: [1, 4, 7, 9] # optional: explizite Liste bei nicht zusammenhängenden
+                             # Folgen (z. B. Airdate-Zählung); überstimmt episode_offset
+  - id: "EXAMPLE_ALPHA_D2"
+    disc_index: 2
+    season: 1
+    episode_offset: 5

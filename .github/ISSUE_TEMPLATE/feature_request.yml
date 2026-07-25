@@ -1,0 +1,39 @@
+name: Verbesserung vorschlagen
+description: Eine neue Funktion oder Bedienverbesserung vorschlagen
+title: "[Idee] "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bitte den Anwendungsfall beschreiben, ohne private Disc-, Konto- oder
+        Systemdaten zu veröffentlichen.
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Anwendungsfall
+      description: Welches Problem soll gelöst werden?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Gewünschte Lösung
+      description: Wie sollte sich Ultra verhalten?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativen
+      description: Welche anderen Lösungen wurden bereits erwogen?
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Sicherheitsprüfung
+      options:
+        - label: Der Vorschlag bewahrt den verlustfreien 1:1-Workflow oder kennzeichnet Abweichungen ausdrücklich.
+          required: true
+        - label: Die Beschreibung enthält keine Zugangsdaten oder personenbezogenen Daten.
+          required: true

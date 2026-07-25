@@ -1,0 +1,26 @@
+{
+  "box_id": "example_series_alpha",
+  "disc_index": 1,
+  "total_discs": 4,
+  "disc_id": "EXAMPLE_ALPHA_D1",
+  "menu_type": "BD-J",
+  "local_episode_span": { "hypothesis": [1, 4], "resolved": false },
+  "unresolved_before": false,
+  "unresolved_after": true,
+  "episodes": [
+    {
+      "source_file": "title_t03.mkv",
+      "playlist": "00234.mpls",
+      "segment_map": "518,512,514,510",
+      "duration_s": 2517,
+      "chapters": 6,
+      "size_bytes": 12876543210,
+      "hypothesis": { "season": 1, "episode": 1 },
+      "confidence": 0.98,
+      "sources_agree": ["content_id", "play_all", "clip_id"],
+      "status": "confirmed",
+      "flag_reason": null,
+      "reject_reason": null
+    }
+  ]
+}
