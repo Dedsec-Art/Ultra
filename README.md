@@ -13,6 +13,7 @@ Metadatenpflege und eine überprüfbare 1:1-Ausgabe.
 - ISO-, BDMV-, DVD- und physische Disc-Quellen
 - gewichtete Reihenfolge-Erkennung mit fail-closed Konsens
 - sichtbarer Fortschritt für lange ISO-Prüfungen und MakeMKV-Phasen
+- live umschaltbare Programmoberfläche auf Deutsch und Englisch
 - Windows-DPAPI für lokal gespeicherte API-Zugänge
 - atomare Konfigurations- und Statusdateien
 - vollständiger Test-Runner ohne pytest-Abhängigkeit

@@ -17,6 +17,33 @@ SCALING_DEFAULT_PERCENT = 100
 SCALING_CHOICES = (90, 100, 110, 125, 150)
 
 
+def normalize_language(value) -> str:
+    """Liefert ``de`` oder ``en``; ungueltig ergibt sicher ``de``."""
+    try:
+        raw = str(value or "").strip().lower().replace("_", "-")
+        primary = raw.split("-", 1)[0]
+        if primary in {"en", "eng", "english", "englisch"}:
+            return "en"
+        if primary in {"de", "deu", "ger", "german", "deutsch"}:
+            return "de"
+    except BaseException:
+        pass
+    return "de"
+
+
+def language_label(value) -> str:
+    """Kanonisches Auswahl-Label; die Widget-Schicht lokalisiert die Anzeige."""
+    try:
+        return "Englisch" if normalize_language(value) == "en" else "Deutsch"
+    except BaseException:
+        return "Deutsch"
+
+
+def language_from_label(value) -> str:
+    """Speicherwert aus Code oder deutsch/englischem Auswahl-Label."""
+    return normalize_language(value)
+
+
 def normalize_theme(value) -> str:
     """Liefert ``system``, ``light`` oder ``dark``; wirft nie."""
     try:

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from ripper_py.gui.main_window import RipperApp
+from ripper_py.gui import i18n
 from ripper_py.core import thumbs
 
 
@@ -26,6 +27,9 @@ class _FakeApp:
 
 
 class TestSettingsSaveFeedback(unittest.TestCase):
+    def tearDown(self):
+        i18n.set_language("de")
+
     def test_verifikationsfehler_bleibt_offen_und_unveraendert(self):
         app = _FakeApp()
         with (patch("ripper_py.gui.main_window.save_config", return_value=False),
@@ -66,6 +70,63 @@ class TestSettingsSaveFeedback(unittest.TestCase):
         self.assertEqual("mkvpropedit.exe", app._engine.mkvpropedit)
         self.assertEqual(ffmpeg, app._engine.ffmpeg)
         self.assertEqual("0=16", app._engine.drive_speed)
+
+    def test_sprache_wird_erst_nach_bestaetigtem_speichern_angewendet(self):
+        app = _FakeApp()
+        app._cfg["Language"] = "de"
+        with (patch(
+                "ripper_py.gui.main_window.save_config",
+                return_value=False),
+              patch("ripper_py.gui.main_window.messagebox.showerror"),
+              patch("ripper_py.gui.main_window.I18N.set_language") as setter):
+            result = RipperApp._save_settings_from_panel(
+                app, {"Language": "en"})
+        self.assertFalse(result)
+        setter.assert_not_called()
+        self.assertEqual(app._cfg["Language"], "de")
+
+    def test_erfolgreiche_speicherung_aktiviert_sprache(self):
+        app = _FakeApp()
+        app._cfg["Language"] = "de"
+        app._engine = SimpleNamespace(
+            makemkv="", mkvmerge="", mkvpropedit="", ffmpeg="",
+            drive_speed="")
+        with (patch(
+                "ripper_py.gui.main_window.save_config",
+                return_value=True),
+              patch("ripper_py.gui.main_window.detect_makemkv", return_value=""),
+              patch("ripper_py.gui.main_window.detect_mkvmerge", return_value=""),
+              patch(
+                  "ripper_py.gui.main_window.detect_mkvpropedit",
+                  return_value=""),
+              patch("ripper_py.gui.main_window.detect_ffmpeg", return_value=""),
+              patch("ripper_py.gui.main_window.detect_ffprobe", return_value=""),
+              patch("ripper_py.gui.main_window.I18N.set_language") as setter):
+            result = RipperApp._save_settings_from_panel(
+                app, {"Language": "en"})
+        self.assertTrue(result)
+        self.assertEqual(app._cfg["Language"], "en")
+        setter.assert_called_once_with("en")
+
+    def test_ungueltige_sprache_wird_nicht_persistiert(self):
+        app = _FakeApp()
+        app._cfg["Language"] = "en"
+        captured = {}
+
+        def _save(candidate):
+            captured.update(candidate)
+            return False
+
+        with (patch(
+                "ripper_py.gui.main_window.save_config",
+                side_effect=_save),
+              patch("ripper_py.gui.main_window.messagebox.showerror")):
+            result = RipperApp._save_settings_from_panel(
+                app, {"Language": "klingon"})
+
+        self.assertFalse(result)
+        self.assertEqual(captured["Language"], "de")
+        self.assertEqual(app._cfg["Language"], "en")
 
     def test_ffmpeg_vollbuild_neben_projekt_wird_erkannt(self):
         with tempfile.TemporaryDirectory() as tmp:

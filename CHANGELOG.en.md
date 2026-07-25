@@ -9,6 +9,7 @@ Accepted community changes are collected here until the next release.
 ## 2.0.0 — 2026-07-25
 
 - modern, accessible CustomTkinter interface
+- live-switchable English and German application interface
 - visible and cancellable progress for ISO and MakeMKV operations
 - faster ISO validation with a safe Windows read lease
 - robust episode-order detection using 13 conservative evidence sources

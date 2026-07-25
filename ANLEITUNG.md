@@ -37,6 +37,14 @@ Standard-Controls. Mit **Alt+1 bis Alt+6** wechselst du direkt zwischen den
 Bereichen. In den Einstellungen stehen **System/Hell/Dunkel**, 90–150 %
 Oberflächen-Skalierung und **Bewegung reduzieren** zur Wahl.
 
+### Sprache umstellen
+
+Unter **Einstellungen → Erscheinungsbild → Sprache** kannst du zwischen
+**Deutsch** und **Englisch** wählen. Nach **Speichern** werden bereits sichtbare
+Bereiche sofort aktualisiert; die Auswahl gilt auch beim nächsten Start.
+Fachwerte, Mediennamen, Metadaten, Sprachcodes und die Reihenfolge-Erkennung
+bleiben davon unverändert.
+
 ## Der typische Ablauf
 
 1. **Disc einlegen** — das Laufwerk steht in der Sidebar-Karte unten (wird meist automatisch gefunden).

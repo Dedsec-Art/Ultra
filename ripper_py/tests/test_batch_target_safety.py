@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from ripper_py.core.engine import RipJob
+from ripper_py.gui import i18n
 from ripper_py.gui.batch_window import BatchEntry, BatchPanel
 
 
@@ -91,7 +92,9 @@ class TestBatchTargetSafety(unittest.TestCase):
             BatchPanel._run_queue(panel)
 
             panel._pbar.set.assert_called_once_with(0.37)
-            rendered = panel._lbl_status.configure.call_args.kwargs["text"]
+            rendered = i18n.render_text(
+                panel._lbl_status.configure.call_args.kwargs["text"],
+                language="de")
             self.assertIn("ISO vor Rip prüfen", rendered)
             self.assertIn("37 %", rendered)
             self.assertNotIn("MakeMKV wird gestartet", rendered)

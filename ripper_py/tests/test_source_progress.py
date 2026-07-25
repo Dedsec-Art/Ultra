@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 import customtkinter as ctk
 
-from ripper_py.gui import ultra
+from ripper_py.gui import i18n, ultra
 from ripper_py.gui import theme as T
 from ripper_py.gui.main_window import (
     RipperApp,
@@ -227,6 +227,25 @@ class CallbackCompatibilityTests(unittest.TestCase):
 
 
 class RipProgressSnapshotTests(unittest.TestCase):
+    def test_auto_progress_note_localizes_dynamic_remaining_time(self):
+        app = SimpleNamespace(
+            _auto_rip=True,
+            _auto_total=6,
+            _auto_done=1,
+            _auto_t0=100.0,
+        )
+        with patch(
+                "ripper_py.gui.main_window.time.time",
+                return_value=700.0):
+            note = RipperApp._auto_progress_note(app)
+
+        self.assertEqual(
+            i18n.render_text(note, language="en"),
+            "Episode 2/6 · about 50:00")
+        self.assertEqual(
+            i18n.render_text(note, language="de"),
+            "Episode 2/6 · noch ca. 50:00")
+
     def test_delayed_tk_callback_renders_the_original_progress_event(self):
         callbacks = []
         progress = SimpleNamespace(
@@ -252,7 +271,9 @@ class RipProgressSnapshotTests(unittest.TestCase):
         callbacks[0]()
 
         app._progressbar.set.assert_called_once_with(0.42)
-        rendered_phase = app._lbl_phase.configure.call_args.kwargs["text"]
+        rendered_phase = i18n.render_text(
+            app._lbl_phase.configure.call_args.kwargs["text"],
+            language="de")
         self.assertIn("ISO vor Rip prüfen", rendered_phase)
         self.assertIn("42%", rendered_phase)
         self.assertNotIn("MakeMKV", rendered_phase)

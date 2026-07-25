@@ -8,12 +8,13 @@ import stat
 import time
 import threading
 import uuid
-import tkinter as tk
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog
-import customtkinter as ctk
+
+from . import localized_ctk as ctk
+from . import localized_tk as tk
 
 from ..core import config as cfg_mod
 from ..core.config    import load_config, save_config, log_startup, log_error
@@ -46,7 +47,7 @@ from ..core.settings  import write_settings, backup_settings, restore_settings, 
 from ..core.tmdb      import TmdbFetcher, build_metadata_dict, download_poster
 from ..core.metadata  import (create_xmp_sidecar, register_mkv_shell_extension,
                                apply_metadata_transaction)
-from ..core.notify    import show_toast
+from ..core.notify    import show_toast as _show_toast
 from ..core.vlc_helper import (detect_vlc, vlc_play, vlc_rip_async,
                                 makemkv_stream_start, makemkv_stream_stop)
 from ..core.thumbs     import (detect_ffmpeg, detect_ffprobe, probe_duration,
@@ -634,11 +635,30 @@ from .theme import (C_BLUE, C_ORANGE, C_GRAY, C_GOLD, C_TEAL,
 from . import ultra
 from . import theme as ultra_theme
 from . import preferences as UI_PREFS
+from . import i18n as I18N
+
+
+def show_toast(title, message, duration=5):
+    """Localized facade for Ultra's native toast notifications."""
+    try:
+        return _show_toast(
+            I18N.translate_text(title), I18N.translate_text(message),
+            duration=duration)
+    except BaseException:
+        return None
 
 
 class RipperApp(ctk.CTk):
 
     def __init__(self):
+        try:
+            startup_cfg = load_config()
+        except BaseException:
+            startup_cfg = {}
+        if not isinstance(startup_cfg, dict):
+            startup_cfg = {}
+        I18N.set_language(startup_cfg.get("Language", "de"),
+                          refresh=False)
         super().__init__()
         # Fenster verstecken, solange die Oberflaeche gebaut wird: sonst sieht
         # man beim Start halb fertige Widgets aufblitzen und Layout-Spruenge
@@ -654,7 +674,7 @@ class RipperApp(ctk.CTk):
         self._left_width = 680
 
         # App-Zustand
-        self._cfg         = load_config()
+        self._cfg         = startup_cfg
         # Bedienhilfen vor dem Widget-Aufbau anwenden. Ungültige Altwerte
         # werden in gui/preferences.py defensiv auf System/100 %/aus gesetzt.
         try:
@@ -1150,7 +1170,8 @@ class RipperApp(ctk.CTk):
         drow = ctk.CTkFrame(drv, fg_color="transparent")
         drow.pack(fill="x", pady=(6, 0))
         self._drive_menu = ctk.CTkOptionMenu(
-            drow, variable=self._drive_var, values=["disc:0"], width=116,
+            drow, variable=self._drive_var, values=["disc:0"],
+            localize_values=False, width=116,
             height=ultra_theme.CONTROL_HEIGHT_MD,
             corner_radius=7, fg_color=C_FIELD, button_color=C_ACCENT,
             button_hover_color=C_BLUE_H, text_color=C_INK,
@@ -1399,7 +1420,7 @@ class RipperApp(ctk.CTk):
             if widget is not None:
                 widget.set_status(
                     title=str(title or "Quellenprüfung"),
-                    detail=str(detail or ""), progress=None, state="running")
+                    detail=detail or "", progress=None, state="running")
             header = getattr(self, "_hdr_activity", None)
             if header is not None:
                 header.configure(text=self._source_activity_text)
@@ -1425,7 +1446,7 @@ class RipperApp(ctk.CTk):
                 header_text if self._source_activity_active else "")
             widget = getattr(self, "_source_progress", None)
             if widget is not None and not widget.set_status(
-                    title=clean_title, detail=str(detail or ""),
+                    title=clean_title, detail=detail or "",
                     progress=fraction, state=state):
                 return False
             header = getattr(self, "_hdr_activity", None)
@@ -1462,7 +1483,7 @@ class RipperApp(ctk.CTk):
             if widget is not None:
                 rendered = bool(widget.set_status(
                     title=str(title or "Quellenprüfung"),
-                    detail=str(detail or ""), progress=None, state=state))
+                    detail=detail or "", progress=None, state=state))
             self._source_activity_active = False
             self._source_activity_text = ""
             self._source_activity_context = None
@@ -1502,7 +1523,7 @@ class RipperApp(ctk.CTk):
                 header_text += f" · {int(round(fraction * 100))} %"
             widget = getattr(self, "_source_progress", None)
             if widget is not None and not widget.set_status(
-                    title=clean_title, detail=str(detail or ""),
+                    title=clean_title, detail=detail or "",
                     progress=fraction, state="running"):
                 return False
             self._source_activity_active = True
@@ -1588,9 +1609,11 @@ class RipperApp(ctk.CTk):
             color = C_ACCENT if scanning else (C_SUCCESS if self._titles
                                                else pick(C_GRAY))
             self._drive_dot.itemconfigure(self._drive_dot_id, fill=color)
-            disc = (self._disc_name or "").strip() or "Keine Disc"
+            raw_disc = (self._disc_name or "").strip()
+            disc = raw_disc or "Keine Disc"
             self._lbl_drive_disc.configure(
-                text=disc[:24] + ("…" if len(disc) > 24 else ""))
+                text=disc[:24] + ("…" if len(disc) > 24 else ""),
+                localize=not bool(raw_disc))
 
             # Titel-Zusammenfassung (Sticky-Leiste)
             try:
@@ -1598,7 +1621,8 @@ class RipperApp(ctk.CTk):
             except Exception:
                 sel = "—"
             self._sum_sel.configure(
-                text=sel[:70] + ("…" if len(sel) > 70 else ""))
+                text=sel[:70] + ("…" if len(sel) > 70 else ""),
+                localize=sel.rstrip().endswith("◀ Hauptfilm"))
 
             # Aktiver Rip: grosse Prozent + Statuszeile
             try:
@@ -1675,13 +1699,18 @@ class RipperApp(ctk.CTk):
     # ── Profile (Schnellzugriff in „Quelle") ─────────────────────────────────
 
     def _preset_names(self):
+        names, _localized = self._preset_choices()
+        return names
+
+    def _preset_choices(self):
         try:
             from ..core import presets as P
-            names = P.list_presets(P.merged(
-                P.load_presets(cfg_mod.APP_DIR / "presets.json")))
-            return names or ["–"]
+            custom = P.load_presets(cfg_mod.APP_DIR / "presets.json")
+            names = P.list_presets(P.merged(custom)) or ["–"]
+            localized = set(P.BUILTIN_PRESETS) - set(custom)
+            return names, localized
         except Exception:
-            return ["–"]
+            return ["–"], set()
 
     def _on_preset_selected(self, name):
         """Zeigt unter der Profil-Auswahl im Klartext, WAS das Profil einstellt
@@ -1936,9 +1965,11 @@ class RipperApp(ctk.CTk):
             _last = _p_resolve(self._cfg.get("LastPreset", ""))
         except Exception:
             _last = self._cfg.get("LastPreset", "")
+        _preset_names, _localized_presets = self._preset_choices()
         self._preset_var = ctk.StringVar(value=_last or "–")
         self._preset_menu = ctk.CTkOptionMenu(
-            prow, variable=self._preset_var, values=self._preset_names(),
+            prow, variable=self._preset_var, values=_preset_names,
+            localize_values=_localized_presets,
             height=ultra_theme.CONTROL_HEIGHT_MD, corner_radius=8,
             fg_color=C_FIELD,
             button_color=C_ACCENT, button_hover_color=C_BLUE_H,
@@ -2019,10 +2050,11 @@ class RipperApp(ctk.CTk):
         # Titel-Karte
         tcard = ultra.card(scroll)
         tcard.pack(fill="x", pady=(0, 12))
-        ultra.section_label(tcard, "Titel").pack(anchor="w", padx=14,
+        ultra.section_label(tcard, "Gewählter Titel").pack(anchor="w", padx=14,
                                                 pady=(10, 2))
         self._cb_title = ctk.CTkComboBox(
             tcard, values=[], command=self._on_title_change, state="readonly",
+            localize_values=False,
             height=ultra_theme.CONTROL_HEIGHT_MD, corner_radius=8,
             fg_color=C_FIELD,
             border_color=C_BORDER, button_color=C_ACCENT,
@@ -2176,11 +2208,13 @@ class RipperApp(ctk.CTk):
         """Sammelt GENAU die Eigenschaften, die beim Rip gespeichert wuerden
         (gleiche Logik wie die Einbettung in _on_rip_done): TMDB-/AniList-Meta
         + Episodentitel + Cover + Gesamtbitrate + Windows-Sidecar.
-        Liefert [(key, label, wert_als_text)] – nur Felder MIT Wert."""
+        Liefert [(key, label, wert_als_text, wert_ist_ui_text)] – nur Felder
+        MIT Wert. Externe Metadaten werden niemals lokalisiert."""
         from ..core.metadata import META_FIELD_LABELS
         out = []
         try:
             meta = dict(self._tmdb_meta) if self._tmdb_meta else {}
+            localizable_meta_values = set()
             if not meta.get("title"):
                 meta["title"] = self._txt_name.get().strip()
             if not meta.get("year"):
@@ -2193,13 +2227,15 @@ class RipperApp(ctk.CTk):
                 eps = self._anilist_result.get("episodes")
                 if eps:
                     meta["overview"] = f"{eps} Episoden"
+                    localizable_meta_values.add("overview")
             for key, label in META_FIELD_LABELS:
                 val = meta.get(key)
                 if isinstance(val, list):
                     val = ", ".join(str(v) for v in val if v)
                 val = str(val or "").strip()
                 if val:
-                    out.append((key, label, val))
+                    out.append((
+                        key, label, val, key in localizable_meta_values))
             # Spezial-Bausteine
             if self._mode.get() in ("Serie", "Anime"):
                 ep_t = self._txt_ep_title.get().strip()
@@ -2210,26 +2246,30 @@ class RipperApp(ctk.CTk):
                     ep_str = ""
                 if ep_t or ep_str:
                     out.append(("episode_title", "Episodentitel",
-                                f"{ep_str} – {ep_t}".strip(" –")))
+                                f"{ep_str} – {ep_t}".strip(" –"), False))
             if (self._tmdb_meta or {}).get("poster_path"):
-                out.append(("cover", "Cover-Bild", "TMDB-Poster (Attachment)"))
+                out.append(("cover", "Cover-Bild",
+                            "TMDB-Poster (Attachment)", True))
             else:
                 out.append(("cover", "Cover-Bild",
-                            "Standbild aus dem Video (Attachment)"))
+                            "Standbild aus dem Video (Attachment)", True))
             out.append(("bitrate", "Gesamtbitrate",
-                        "wird nach dem Rip berechnet (BPS-Tag)"))
+                        "wird nach dem Rip berechnet (BPS-Tag)", True))
             out.append(("windows_sidecar", "Windows-Details",
-                        ".xmp-Datei neben der MKV (Explorer/Adobe)"))
+                        ".xmp-Datei neben der MKV (Explorer/Adobe)", True))
             # Technische Herkunft: schreibt Ultra/MakeMKV SELBST in den
             # Header – hier abwaehlbar, dann wird sie nach dem Rip entfernt.
             out.append(("tool_info", "Erstellt-mit-Programm",
-                        "MakeMKV/mkvmerge („Writing/Muxing application“ im Header)"))
+                        "MakeMKV/mkvmerge („Writing/Muxing application“ im "
+                        "Header)", True))
             out.append(("encode_date", "Kodier-Datum",
-                        "Erstellungszeitpunkt im Video-Header (DateUTC)"))
+                        "Erstellungszeitpunkt im Video-Header (DateUTC)", True))
             out.append(("track_names", "Spur-Namen",
-                        "von MakeMKV vergebene Namen je Audio-/Untertitelspur"))
+                        "von MakeMKV vergebene Namen je Audio-/Untertitelspur",
+                        True))
             out.append(("stats_tags", "Track-Statistik",
-                        "BPS/Frames je Spur inkl. Tool-Angabe (automatisch)"))
+                        "BPS/Frames je Spur inkl. Tool-Angabe (automatisch)",
+                        True))
         except Exception:
             pass
         return out
@@ -2243,7 +2283,7 @@ class RipperApp(ctk.CTk):
             fields = self._collect_meta_fields()
             excl = self._meta_exclude
             shown = 0
-            for key, label, val in fields:
+            for key, label, val, localize_value in fields:
                 if key in excl:
                     continue
                 shown += 1
@@ -2261,8 +2301,9 @@ class RipperApp(ctk.CTk):
                              text_color=C_INK).pack(side="left", padx=(6, 8))
                 vtxt = val if len(val) <= 90 else val[:90] + "…"
                 ctk.CTkLabel(row, text=vtxt, anchor="w", justify="left",
-                             font=ultra.ui(12), text_color=C_INK2
-                             ).pack(side="left", fill="x", expand=True)
+                             font=ultra.ui(12), text_color=C_INK2,
+                             localize=localize_value).pack(
+                                 side="left", fill="x", expand=True)
             if shown == 0:
                 ctk.CTkLabel(self._meta_rows,
                              text="Keine Details ausgewählt – es wird nur die "
@@ -2492,15 +2533,18 @@ class RipperApp(ctk.CTk):
             mid = ctk.CTkFrame(ri, fg_color="transparent")
             mid.pack(side="left", fill="x", expand=True, padx=(8, 0))
             ctk.CTkLabel(mid, text=name, font=ultra.ui(13, "bold"),
-                         text_color=C_INK, anchor="w").pack(anchor="w")
+                         text_color=C_INK, anchor="w",
+                         localize=False).pack(anchor="w")
             ctk.CTkLabel(mid, text=ts, font=ultra.ui(10), text_color=C_MUTED,
-                         anchor="w").pack(anchor="w")
+                         anchor="w", localize=False).pack(anchor="w")
             right = ctk.CTkFrame(ri, fg_color="transparent")
             right.pack(side="right")
             ctk.CTkLabel(right, text=sz, font=ultra.mono(12, "bold"),
-                         text_color=C_INK, anchor="e").pack(anchor="e")
+                         text_color=C_INK, anchor="e",
+                         localize=False).pack(anchor="e")
             ctk.CTkLabel(right, text=dur, font=ultra.mono(10),
-                         text_color=C_MUTED, anchor="e").pack(anchor="e")
+                         text_color=C_MUTED, anchor="e",
+                         localize=False).pack(anchor="e")
 
     # ── View: Einstellungen ──────────────────────────────────────────────────
 
@@ -2536,8 +2580,12 @@ class RipperApp(ctk.CTk):
 
     def _save_settings_from_panel(self, new_cfg):
         """Speichert Einstellungen aus dem Panel (View ODER Dialog)."""
+        previous_language = UI_PREFS.normalize_language(
+            self._cfg.get("Language", "de"))
         candidate = dict(self._cfg)
         candidate.update(new_cfg)
+        candidate["Language"] = UI_PREFS.normalize_language(
+            candidate.get("Language", "de"))
         if not save_config(candidate):
             self._log("Einstellungen konnten nicht verifiziert gespeichert "
                       "werden; die bisherige Konfiguration bleibt aktiv.", "Red")
@@ -2552,6 +2600,9 @@ class RipperApp(ctk.CTk):
                 pass
             return False
         self._cfg = candidate
+        current_language = UI_PREFS.normalize_language(
+            self._cfg.get("Language", "de"))
+        I18N.set_language(current_language)
         self._makemkv     = self._cfg.get("MakeMKVPath") or detect_makemkv()
         self._mkvmerge    = self._cfg.get("MkvMergePath") or detect_mkvmerge()
         self._mkvpropedit = self._cfg.get("MkvPropPath") or detect_mkvpropedit(self._mkvmerge)
@@ -2584,10 +2635,21 @@ class RipperApp(ctk.CTk):
             pass
         # Profil-Liste könnte sich geändert haben
         try:
-            self._preset_menu.configure(values=self._preset_names())
+            names, localized = self._preset_choices()
+            self._preset_menu.configure(
+                values=names, localize_values=localized)
         except Exception:
             pass
-        self._log("Einstellungen gespeichert.", "DarkGreen")
+        if current_language != previous_language:
+            try:
+                self._render_log()
+            except Exception:
+                pass
+            self._log(
+                "Oberflächensprache geändert. Bereits sichtbare Bereiche "
+                "wurden aktualisiert.", "DarkGreen")
+        else:
+            self._log("Einstellungen gespeichert.", "DarkGreen")
         return True
 
     # ── Watch-Folder ─────────────────────────────────────────────────────────
@@ -2898,8 +2960,9 @@ class RipperApp(ctk.CTk):
                     RipperApp._finish_source_activity(
                         self, mount_activity,
                         "ISO-Analyse fehlgeschlagen",
-                        str(error_detail or
-                            "Der Hintergrundvorgang wurde sicher beendet."),
+                        (I18N.raw_text(error_detail)
+                         if error_detail else
+                         "Der Hintergrundvorgang wurde sicher beendet."),
                         state="error")
 
             def _release_mount_slot(result, error_detail=""):
@@ -3773,19 +3836,24 @@ class RipperApp(ctk.CTk):
 
         def _do():
             try:
+                display_msg = str(I18N.render_text(msg) or "")
                 # Zeilen-Puffer: Grundlage fuer den Filter UND faengt Zeilen
                 # auf, die anfallen, bevor die Rip-View (mit dem Log-Feld)
                 # im gestaffelten Start gebaut wurde.
-                self._log_lines.append((ts, str(msg), color))
+                self._log_lines.append((ts, msg, color))
                 if len(self._log_lines) > 5000:
                     del self._log_lines[:1000]
                 if self._log_text is None:
                     return
-                if self._log_filter and \
-                        self._log_filter not in f"[{ts}] {msg}".lower():
+                source_line = f"[{ts}] {msg}"
+                display_line = f"[{ts}] {display_msg}"
+                if (self._log_filter
+                        and self._log_filter not in source_line.lower()
+                        and self._log_filter not in display_line.lower()):
                     return                    # aktiver Filter blendet aus
                 self._log_text.configure(state="normal")
-                self._log_text._textbox.insert("end", f"[{ts}] {msg}\n", color)
+                self._log_text._textbox.insert(
+                    "end", display_line + "\n", color)
                 self._log_text._textbox.see("end")
                 self._log_text.configure(state="disabled")
             except Exception:
@@ -3831,10 +3899,12 @@ class RipperApp(ctk.CTk):
             self._log_text.configure(state="normal")
             self._log_text._textbox.delete("1.0", "end")
             for ts, msg, tag in self._log_lines:
-                line = f"[{ts}] {msg}\n"
-                if flt and flt not in line.lower():
+                source_line = f"[{ts}] {msg}"
+                line = f"[{ts}] {I18N.render_text(msg)}"
+                if (flt and flt not in source_line.lower()
+                        and flt not in line.lower()):
                     continue
-                self._log_text._textbox.insert("end", line, tag)
+                self._log_text._textbox.insert("end", line + "\n", tag)
             self._log_text._textbox.see("end")
             self._log_text.configure(state="disabled")
         except Exception:
@@ -3849,8 +3919,13 @@ class RipperApp(ctk.CTk):
         """Kopiert den (gefilterten) Log-Inhalt in die Zwischenablage."""
         try:
             flt = self._log_filter
-            lines = [f"[{ts}] {m}" for ts, m, _t in self._log_lines
-                     if not flt or flt in f"[{ts}] {m}".lower()]
+            lines = []
+            for ts, message, _tag in self._log_lines:
+                source_line = f"[{ts}] {message}"
+                line = f"[{ts}] {I18N.render_text(message)}"
+                if (not flt or flt in source_line.lower()
+                        or flt in line.lower()):
+                    lines.append(line)
             self.clipboard_clear()
             self.clipboard_append("\n".join(lines))
             self._log(f"[Log] {len(lines)} Zeile(n) in die Zwischenablage "
@@ -3872,7 +3947,7 @@ class RipperApp(ctk.CTk):
             cfg_tmp["OutputFolder"] = out
             if name:
                 p = build_output_path(cfg_tmp, name, year, season, ep, title, mode)
-                self._lbl_preview.configure(text=f"→ {p}")
+                self._lbl_preview.configure(text=f"→ {p}", localize=False)
             else:
                 self._lbl_preview.configure(text="")
         except Exception:
@@ -4051,7 +4126,8 @@ class RipperApp(ctk.CTk):
         self._expected_order_source_fingerprint = None
         self._disc_content_hash = ""
         try:
-            self._lbl_disc_name.configure(text="Keine Disc")
+            self._lbl_disc_name.configure(
+                text="Keine Disc", localize=True)
         except Exception:
             pass
 
@@ -4235,7 +4311,10 @@ class RipperApp(ctk.CTk):
 
         def _queue_scan_error(error):
             try:
-                message = str(error or "Unbekannter Scan-Fehler")
+                if isinstance(error, (I18N.RawText, I18N.LocalizedText)):
+                    message = error
+                else:
+                    message = str(error or "Unbekannter Scan-Fehler")
             except Exception:
                 message = "Unbekannter Scan-Fehler"
             def _deliver(e=message, c=scan_activity):
@@ -4427,7 +4506,8 @@ class RipperApp(ctk.CTk):
                     if self._scan_cancelled:
                         _queue_scan_cancelled(); return
                     if not ok:
-                        _queue_scan_error(raw); return
+                        _queue_scan_error(
+                            I18N.reviewed_text_or_raw(raw)); return
                     t, d, n = parse_scan_output(raw)
                     source_content_hash = ""
                     sealed_order_evidence = None
@@ -4640,7 +4720,8 @@ class RipperApp(ctk.CTk):
                         f"die Mindest-Titellänge höher setzen (und MakeMKV schließen).",
                         "OrangeRed"))
                 if not titles and last_err and not drives:
-                    _queue_scan_error(last_err); return
+                    _queue_scan_error(
+                        I18N.reviewed_text_or_raw(last_err)); return
                 order_source_proof = None
                 source_content_hash = ""
                 source_state = ""
@@ -4788,7 +4869,7 @@ class RipperApp(ctk.CTk):
 
                 self.after(0, _complete_disc_scan)
             except Exception as ex:
-                _queue_scan_error(ex)
+                _queue_scan_error(I18N.raw_text(ex))
             finally:
                 close_iso_source_lease(iso_lease)
 
@@ -5228,7 +5309,9 @@ class RipperApp(ctk.CTk):
                     self._txt_year.delete(0, "end")
                     self._txt_year.insert(0, year_found)
 
-        self._lbl_disc_name.configure(text=disc_name or "Unbekannte Disc")
+        self._lbl_disc_name.configure(
+            text=disc_name or "Unbekannte Disc",
+            localize=not bool(disc_name))
         self._lbl_disc_status.configure(
             text=f"{len(titles)} Titel gefunden",
             text_color=ultra_theme.C_SUCCESS_INK)
@@ -5416,14 +5499,22 @@ class RipperApp(ctk.CTk):
                 "Die Anzeige gehört nicht mehr zur ausgewählten Quelle.",
                 state="warning")
             return False
+        raw_error = isinstance(err, I18N.RawText)
         try:
             error_text = str(err or "Unbekannter Scan-Fehler")
         except Exception:
             error_text = "Unbekannter Scan-Fehler"
+            raw_error = False
+        short_error = (
+            I18N.raw_text(error_text[:240])
+            if raw_error else error_text[:240])
+        detailed_error = (
+            I18N.raw_text(error_text[:360])
+            if raw_error else error_text[:360])
         RipperApp._finish_source_activity(
             self,
             source_activity, "Quellenprüfung fehlgeschlagen",
-            error_text[:240], state="error")
+            short_error, state="error")
         self._finish_watch_scan(False, error_text)
         self._btn_scan.configure(state="normal")
         try:
@@ -5442,7 +5533,7 @@ class RipperApp(ctk.CTk):
             text="Scan-Fehler", text_color=ultra_theme.C_DANGER_INK)
         self._set_source_info(
             "error", "Quelle konnte nicht gelesen werden",
-            error_text[:360],
+            detailed_error,
             action_text="Erneut versuchen", action=self._start_scan,
             dismissible=True)
         self._log(f"[FEHLER] Scan: {error_text[:200]}", "Red")
@@ -7339,7 +7430,11 @@ class RipperApp(ctk.CTk):
                 elif d < 0.5 * main_dur:
                     ep_suffix = "  (Extra)"
             vals.append(f"[{i+1}]  {dur}  {size}  {t.mpls_nr:05d}.mpls{ep_suffix}")
-        self._cb_title.configure(values=vals)
+        self._cb_title.configure(
+            values=vals,
+            localize_values={
+                value for value in vals
+                if value.rstrip().endswith("◀ Hauptfilm")})
         if vals:
             self._cb_title.set(vals[0])
         self._refresh_title_overview()
@@ -7550,6 +7645,7 @@ class RipperApp(ctk.CTk):
             var = ctk.BooleanVar(value=(i in auto_a_idx))
             label = s.label or f"Spur {s.sid}"
             cb = ctk.CTkCheckBox(self._audio_scroll, text=label, variable=var,
+                                  localize=not bool(s.label),
                                   font=ultra.caption_font(),
                                   checkbox_width=ultra_theme.TARGET_MIN,
                                   checkbox_height=ultra_theme.TARGET_MIN)
@@ -7569,6 +7665,7 @@ class RipperApp(ctk.CTk):
             var = ctk.BooleanVar(value=(i in auto_s_idx))
             label = s.label or f"Spur {s.sid}"
             cb = ctk.CTkCheckBox(self._sub_scroll, text=label, variable=var,
+                                  localize=not bool(s.label),
                                   font=ultra.caption_font(),
                                   checkbox_width=ultra_theme.TARGET_MIN,
                                   checkbox_height=ultra_theme.TARGET_MIN)
@@ -7858,6 +7955,7 @@ class RipperApp(ctk.CTk):
                 label += f"\n  {overview}"
             btn = ultra.UltraButton(
                 scroll, variant="secondary", text=label, anchor="w", height=50,
+                localize=False,
                 command=lambda rv=r: _pick(rv),
             )
             btn.pack(fill="x", pady=3, padx=4)
@@ -8086,7 +8184,9 @@ class RipperApp(ctk.CTk):
 
     def _on_tmdb_error(self, err: str):
         self.after(0, lambda: self._lbl_tmdb_status.configure(
-            text=f"TMDB: {err}", text_color=ultra_theme.C_DANGER_INK))
+            text=I18N.localized_text(
+                "TMDB: ", I18N.reviewed_text_or_raw(err)),
+            text_color=ultra_theme.C_DANGER_INK))
         self._log(f"[TMDB] {err}", "Red")
 
     def _apply_tmdb_meta(self, meta: dict, eps: dict | None = None):
@@ -8430,8 +8530,9 @@ class RipperApp(ctk.CTk):
 
     def _auto_fill_from_disc(self):
         """Füllt Name + Jahr automatisch aus dem Disc-Namen (Strip-Markers) und startet TMDB."""
-        disc = self._disc_name or self._lbl_disc_name.cget("text")
-        if not disc or disc in ("Keine Disc", ""):
+        # Business logic must use canonical state, never a localized label.
+        disc = str(self._disc_name or "").strip()
+        if not disc:
             messagebox.showinfo("Kein Disc-Name", "Erst eine Disc scannen.")
             return
         clean = strip_disc_markers(disc)
@@ -8594,6 +8695,7 @@ class RipperApp(ctk.CTk):
                 label += f"\n  ↳ {romaji}"
             btn = ultra.UltraButton(
                 scroll, variant="secondary", text=label, anchor="w", height=46,
+                localize=False,
                 command=lambda e=r: _pick(e),
             )
             btn.pack(fill="x", pady=3, padx=4)
@@ -9182,7 +9284,11 @@ class RipperApp(ctk.CTk):
                 return None
             return job, out_path, out_path.name
         except Exception as e:
-            messagebox.showerror("Warteschlange", f"Konnte den Job nicht erstellen: {e}")
+            messagebox.showerror(
+                "Warteschlange",
+                I18N.localized_text(
+                    "Konnte den Job nicht erstellen: ",
+                    I18N.raw_text(e)))
             return None
 
     def _open_batch(self):
@@ -9204,7 +9310,8 @@ class RipperApp(ctk.CTk):
             bw.add_job(job, label)
             self._log(f"[Warteschlange] hinzugefügt: {label}", "DarkCyan")
         except Exception as e:
-            messagebox.showerror("Warteschlange", str(e))
+            messagebox.showerror(
+                "Warteschlange", I18N.reviewed_text_or_raw(e))
 
     def _start_auto_rip(self):
         """Auto-Modus: rippt alle Episoden ab dem aktuell gewählten Titel
@@ -9339,13 +9446,19 @@ class RipperApp(ctk.CTk):
             if not self._auto_rip or self._auto_total <= 0:
                 return ""
             cur = min(self._auto_done + 1, self._auto_total)
-            note = f"Episode {cur}/{self._auto_total}"
+            fragments = [
+                "Episode ",
+                I18N.raw_text(f"{cur}/{self._auto_total}"),
+            ]
             if self._auto_done > 0 and self._auto_t0 > 0:
                 avg = (time.time() - self._auto_t0) / self._auto_done
                 remain = avg * (self._auto_total - self._auto_done)
                 if remain > 0:
-                    note += f" · noch ca. {format_secs(int(remain))}"
-            return note
+                    fragments.extend((
+                        " · noch ca. ",
+                        I18N.raw_text(format_secs(int(remain))),
+                    ))
+            return I18N.localized_text(*fragments)
         except Exception:
             return ""
 
@@ -9704,7 +9817,8 @@ class RipperApp(ctk.CTk):
             win.after(400, lambda: win.attributes("-topmost", False))
             ctk.CTkLabel(win, text=f"{t.mpls_nr:05d}.mpls   ·   {t.duration or '?'}   ·   "
                                    f"{format_size(t.size_bytes)}",
-                         font=ultra.subtitle()).pack(pady=(14, 6), padx=14, anchor="w")
+                         font=ultra.subtitle(), localize=False).pack(
+                             pady=(14, 6), padx=14, anchor="w")
 
             box = ctk.CTkScrollableFrame(win, fg_color=C_CARD2, height=440)
             box.pack(fill="both", expand=True, padx=14, pady=(0, 8))
@@ -9716,7 +9830,8 @@ class RipperApp(ctk.CTk):
             def _row(text, color=None):
                 kw = {"text_color": color} if color else {}
                 ctk.CTkLabel(box, text="   " + text, anchor="w", justify="left",
-                             wraplength=500, **kw).pack(fill="x", padx=8, pady=1)
+                             wraplength=500, localize=False, **kw).pack(
+                                 fill="x", padx=8, pady=1)
 
             _section("🎞  VIDEO")
             if vids:
@@ -9810,7 +9925,8 @@ class RipperApp(ctk.CTk):
                 "Das Tool erkennt jede Folge am gesprochenen Dialog (Whisper) und benennt sie "
                 "korrekt – unabhängig von Länge und Reihenfolge.")
         except Exception as e:
-            messagebox.showerror("Whisper-Episodenerkennung", str(e))
+            messagebox.showerror(
+                "Whisper-Episodenerkennung", I18N.raw_text(e))
 
     # ── Inhaltsbasierte Episodenerkennung (tvidentify · Gemini) ───────────────
 
@@ -9959,10 +10075,13 @@ class RipperApp(ctk.CTk):
                 if manual:
                     messagebox.showwarning(
                         "Inhaltsprüfung",
-                        "Es konnte nichts erkannt werden.\n\n" + err[:600] +
-                        "\n\nTipp: ffmpeg, Tesseract-OCR und MKVToolNix müssen "
-                        "installiert sein und 'pip install tvidentify' im selben "
-                        "Python gelaufen sein. Details in tvidentify_setup.md.")
+                        I18N.localized_text(
+                            "Es konnte nichts erkannt werden.\n\n",
+                            I18N.reviewed_text_or_raw(err[:600]),
+                            "\n\nTipp: ffmpeg, Tesseract-OCR und MKVToolNix "
+                            "müssen installiert sein und 'pip install "
+                            "tvidentify' im selben Python gelaufen sein. "
+                            "Details in tvidentify_setup.md."))
                 return
             results = res.get("results", [])
             usable = [r for r in results
@@ -10983,11 +11102,23 @@ class RipperApp(ctk.CTk):
                                 f"(⋯ → „Folgen per Inhalt prüfen“).",
                                 "OrangeRed")
                         else:
-                            self._log("[Anker] Untertitel-Timing unklar"
-                                      + (f" ({grund})" if grund else
-                                         f" ({pct}% / Gegenprobe {cpct}%)")
-                                      + " – Reihenfolge bleibt 'wahrscheinlich'.",
-                                      "DarkOrange")
+                            reason = (
+                                I18N.localized_text(
+                                    I18N.raw_text(" ("),
+                                    I18N.reviewed_text_or_raw(grund),
+                                    I18N.raw_text(")"))
+                                if grund else
+                                I18N.localized_text(
+                                    I18N.raw_text(f" ({pct}%"),
+                                    " / Gegenprobe ",
+                                    I18N.raw_text(f"{cpct}%)")))
+                            self._log(
+                                I18N.localized_text(
+                                    "[Anker] Untertitel-Timing unklar",
+                                    reason,
+                                    " – Reihenfolge bleibt "
+                                    "'wahrscheinlich'."),
+                                "DarkOrange")
                     except Exception:
                         pass
                 self.after(0, _done)
@@ -11048,13 +11179,19 @@ class RipperApp(ctk.CTk):
         try:
             relative_verified = bool(snap.get("relative_order_verified"))
             self._log(
-                f"✓ [Anker] Inhalt bestätigt S{exp_s:02d}E{exp_e:02d}"
-                + (f" ({quelle})" if quelle else "")
-                + (" – zusammen mit der separat bewiesenen vollständigen "
-                   "Kette ist die Disc verankert."
-                   if relative_verified else
-                   " – der Episodenstart ist belegt; die Reihenfolge der "
-                   "übrigen Dateien bleibt unbestätigt."),
+                I18N.localized_text(
+                    "✓ [Anker] Inhalt bestätigt ",
+                    I18N.raw_text(f"S{exp_s:02d}E{exp_e:02d}"),
+                    I18N.localized_text(
+                        I18N.raw_text(" ("),
+                        I18N.reviewed_text_or_raw(quelle),
+                        I18N.raw_text(")"))
+                    if quelle else "",
+                    " – zusammen mit der separat bewiesenen vollständigen "
+                    "Kette ist die Disc verankert."
+                    if relative_verified else
+                    " – der Episodenstart ist belegt; die Reihenfolge der "
+                    "übrigen Dateien bleibt unbestätigt."),
                 "DarkGreen" if relative_verified else "DarkCyan")
             try:
                 show_toast(
@@ -11219,7 +11356,8 @@ class RipperApp(ctk.CTk):
                 messagebox.showwarning("MakeMKV: Custom-Java", info)
         except Exception as e:
             try:
-                messagebox.showerror("MakeMKV: Custom-Java", str(e))
+                messagebox.showerror(
+                    "MakeMKV: Custom-Java", I18N.raw_text(e))
             except Exception:
                 pass
 
@@ -11540,7 +11678,8 @@ class RipperApp(ctk.CTk):
         if ok:
             self._log(f"[VLC] Ergebnis-Vorschau: {Path(self._last_mkv).name}", "DarkCyan")
         else:
-            messagebox.showerror("VLC", err)
+            messagebox.showerror(
+                "VLC", I18N.reviewed_text_or_raw(err))
 
     def _vlc_check_source(self):
         """Disc/ISO DIREKT in VLC öffnen. Da MakeMKVs Entschlüsselung (libmmbd) für
@@ -11576,7 +11715,8 @@ class RipperApp(ctk.CTk):
             self._log(f"[VLC] Quelle in VLC geöffnet ({target}). "
                       "Im VLC unter „Wiedergabe → Titel“ die Episoden durchsehen.", "DarkCyan")
         else:
-            messagebox.showerror("VLC", err)
+            messagebox.showerror(
+                "VLC", I18N.reviewed_text_or_raw(err))
 
     def _vlc_titlecheck(self):
         """Öffnet die Disc in VLC im Menü-/Disc-Modus. VLC führt das Menü selbst aus
@@ -11618,7 +11758,8 @@ class RipperApp(ctk.CTk):
         # ("blending YUVA to DX11 failed"-Spam, Menue unsichtbar).
         ok, err = vlc_play(self._vlc, target, extra_args=["--vout=direct3d9"])
         if not ok:
-            messagebox.showerror("VLC", err)
+            messagebox.showerror(
+                "VLC", I18N.reviewed_text_or_raw(err))
             return
         self._log("[VLC] Disc im Menü-Modus geöffnet – Titel-Punkt-Trick (siehe Hinweis).",
                   "DarkCyan")
@@ -11860,10 +12001,15 @@ class RipperApp(ctk.CTk):
             counter += 1
         if not messagebox.askyesno(
                 "Notfall-Rip mit VLC",
-                "Hinweis: Der VLC-Notfall-Rip ist nur ein Behelf, wenn MakeMKV gar nicht "
-                "kann. Er funktioniert v. a. bei DVDs; Blu-rays mit Kopierschutz meist "
-                "nicht, und es ist keine garantierte 1:1-Qualität.\n\n"
-                f"Quelle: {source}\nZiel: {out_path}\n\nTrotzdem versuchen?"):
+                I18N.localized_text(
+                    "Hinweis: Der VLC-Notfall-Rip ist nur ein Behelf, wenn "
+                    "MakeMKV gar nicht kann. Er funktioniert v. a. bei DVDs; "
+                    "Blu-rays mit Kopierschutz meist nicht, und es ist keine "
+                    "garantierte 1:1-Qualität.\n\nQuelle: ",
+                    I18N.raw_text(source),
+                    "\nZiel: ",
+                    I18N.raw_text(out_path),
+                    "\n\nTrotzdem versuchen?")):
             return
         self._log(f"[VLC] Notfall-Rip gestartet → {out_path.name}", "Blue")
         self._lbl_phase.configure(text="VLC-Notfall-Rip läuft… (kein Fortschrittsbalken)")
@@ -11876,7 +12022,8 @@ class RipperApp(ctk.CTk):
                     show_toast("VLC-Rip fertig", out_path.name)
                 else:
                     self._log(f"[VLC] Notfall-Rip fehlgeschlagen: {err}", "Red")
-                    messagebox.showwarning("VLC", err)
+                    messagebox.showwarning(
+                        "VLC", I18N.reviewed_text_or_raw(err))
                 self._lbl_phase.configure(text="Bereit.")
             self.after(0, _do)
 
@@ -11990,7 +12137,8 @@ class RipperApp(ctk.CTk):
         for n, t in enumerate(rows, 1):
             d = t.get("duration_secs", 0)
             ctk.CTkLabel(scroll, anchor="w",
-                         text=f"{n:2d}.   {d // 60}:{d % 60:02d}   {t.get('name', '') or ''}").pack(
+                         text=f"{n:2d}.   {d // 60}:{d % 60:02d}   {t.get('name', '') or ''}",
+                         localize=False).pack(
                              fill="x", padx=4, pady=1)
         btns = ctk.CTkFrame(win, fg_color="transparent"); btns.pack(pady=10)
         ultra.ghost_button(
@@ -12104,7 +12252,7 @@ class RipperApp(ctk.CTk):
                     lbl = f"E{ep_no:02d}" + (f" – {ep_t}" if ep_t else "") + f"\n{pl:05d}.mpls"
                 else:
                     lbl = f"Titel {i + 1}\n{pl:05d}.mpls"
-                items.append((t, lbl))
+                items.append((t, lbl, mode not in ("Serie", "Anime")))
             self._render_thumb_grid("Disc-Reihenfolge + Episode + Vorschau", items)
 
         btns = ctk.CTkFrame(win, fg_color="transparent"); btns.pack(pady=10)
@@ -12190,7 +12338,8 @@ class RipperApp(ctk.CTk):
             pls = tuple(playlists)
             txt = ", ".join(f"{p:05d}" for p in pls[:20]) or "—"
             ctk.CTkLabel(scroll, anchor="w", justify="left",
-                         text=f"{bdjo_name}.bdjo   ->   {txt}").pack(
+                         text=f"{bdjo_name}.bdjo   ->   {txt}",
+                         localize=False).pack(
                              fill="x", padx=4, pady=1)
 
         btns = ctk.CTkFrame(win, fg_color="transparent"); btns.pack(pady=10)
@@ -12395,8 +12544,11 @@ class RipperApp(ctk.CTk):
         self._order_consensus_check()
         messagebox.showinfo(
             "Play-All-Reihenfolge",
-            "Episodenreihenfolge aus der 'Alles abspielen'-Playlist übernommen:\n\n"
-            + "  ->  ".join(f"{p:05d}" for p in ordered))
+            I18N.localized_text(
+                "Episodenreihenfolge aus der 'Alles "
+                "abspielen'-Playlist übernommen:\n\n",
+                I18N.raw_text(
+                    "  ->  ".join(f"{p:05d}" for p in ordered))))
 
     # ── bdpl-Gegencheck ──────────────────────────────────────────────────────
 
@@ -12704,10 +12856,14 @@ class RipperApp(ctk.CTk):
             list(raw_order) if valid_full
             else [n for n in raw_order if n in cur_set])
         bdpl_extra = [n for n in raw_order if n not in cur_set]
-        self._log("[bdpl] Reihenfolge laut Tool: "
-                  + " → ".join(f"{n:05d}" for n in bdpl_order)
-                  + (f"  (davon {len(bdpl_extra)} Extra/keine Folge)" if bdpl_extra else ""),
-                  "DarkGreen")
+        self._log(
+            I18N.localized_text(
+                "[bdpl] Reihenfolge laut Tool: ",
+                I18N.raw_text(
+                    " → ".join(f"{n:05d}" for n in bdpl_order)),
+                f"  (davon {len(bdpl_extra)} Extra/keine Folge)"
+                if bdpl_extra else ""),
+            "DarkGreen")
 
         win = ctk.CTkToplevel(self)
         win.title("bdpl-Gegencheck – Reihenfolge vergleichen")
@@ -12917,11 +13073,16 @@ class RipperApp(ctk.CTk):
         ctk.CTkLabel(outer, text=title_line or "Vorschau",
                      font=ultra.subtitle(),
                      text_color="#eef3f9", anchor="w", justify="left",
-                     wraplength=920).pack(anchor="w")
+                     wraplength=920,
+                     localize=(
+                         not bool(title_line)
+                         or title_line in {"◀ Hauptfilm", "(Extra)"})).pack(
+                             anchor="w")
         if tech_line:
             ctk.CTkLabel(outer, text=tech_line,
                          font=ultra.mono(),
-                         text_color="#7d8aa0", anchor="w").pack(anchor="w", pady=(2, 10))
+                         text_color="#7d8aa0", anchor="w",
+                         localize=False).pack(anchor="w", pady=(2, 10))
         else:
             ctk.CTkLabel(outer, text="", height=6).pack()
 
@@ -13491,17 +13652,34 @@ class RipperApp(ctk.CTk):
                 ok, issues = None, [f"abgebrochen: {type(e).__name__}: {e}"]
 
             def _show():
+                def _issue_message(prefix, separator):
+                    fragments = [prefix]
+                    for index, issue in enumerate(issues or []):
+                        if index:
+                            fragments.append(I18N.raw_text(separator))
+                        fragments.append(
+                            I18N.reviewed_text_or_raw(issue))
+                    return I18N.localized_text(*fragments)
+
                 if ok is True:
                     self._log("[Verifikation] ✓ Decode-Test ohne Fehler.", "DarkGreen")
                 elif ok is False:
-                    self._log("[Verifikation] ⚠ Decode-Test: " + "; ".join(issues), "Red")
+                    self._log(
+                        _issue_message(
+                            "[Verifikation] ⚠ Decode-Test: ", "; "),
+                        "Red")
                     if not self._auto_rip:
                         messagebox.showwarning(
                             "Rip-Verifikation (gründlich)",
-                            "Mögliche Probleme mit der Datei:\n\n" + "\n".join(issues))
+                            _issue_message(
+                                "Mögliche Probleme mit der Datei:\n\n",
+                                "\n"))
                 else:
-                    self._log("[Verifikation] Nicht vollständig prüfbar: "
-                              + "; ".join(issues), "DarkOrange")
+                    self._log(
+                        _issue_message(
+                            "[Verifikation] Nicht vollständig prüfbar: ",
+                            "; "),
+                        "DarkOrange")
             self.after(0, _show)
 
         threading.Thread(target=_work, daemon=True).start()
@@ -13518,7 +13696,9 @@ class RipperApp(ctk.CTk):
         def _work():
             try:
                 from ..core.notifications import send_notification
-                ok, info = send_notification(urls, title, body)
+                ok, info = send_notification(
+                    urls, I18N.translate_text(title),
+                    I18N.translate_text(body))
                 if not ok and "keine" not in info.lower():
                     self.after(0, lambda: self._log(f"[Push] {info}", "DarkOrange"))
             except Exception:
@@ -13949,7 +14129,9 @@ class RipperApp(ctk.CTk):
         for f in files:
             fr = ctk.CTkFrame(scroll, fg_color=C_CARD2, corner_radius=8)
             fr.pack(fill="x", padx=4, pady=3)
-            ctk.CTkLabel(fr, text=Path(f).name, anchor="w", width=280).pack(
+            ctk.CTkLabel(
+                fr, text=Path(f).name, anchor="w", width=280,
+                localize=False).pack(
                 side="left", padx=8, pady=6)
             ctk.CTkLabel(fr, text="Sprache:").pack(side="left")
             lang_v = ctk.StringVar(value=aa.guess_lang(f))
@@ -14144,13 +14326,24 @@ class RipperApp(ctk.CTk):
 
     def _render_thumb_grid(self, win_title, items):
         """Zeigt Standbilder einer Titel-Liste als Raster – Reihenfolge = items-Reihenfolge.
-        items: Liste von (TitleInfo, Label-Text). Gemeinsame Basis für Kontaktabzug
-        UND „Disc-Reihenfolge mit Bildern". Läuft im Hintergrund, wirft nie."""
+        items: Liste von (TitleInfo, Label-Text[, Label-ist-UI-Text]).
+        Gemeinsame Basis für Kontaktabzug UND „Disc-Reihenfolge mit Bildern".
+        Läuft im Hintergrund, wirft nie."""
         if not self._ffmpeg or not Path(self._ffmpeg).exists():
             messagebox.showinfo("Vorschaubilder",
                                 "Für Standbilder wird ffmpeg benötigt (wie bei der Vorschau).")
             return
         if not items:
+            return
+        normalized_items = []
+        try:
+            for item in items:
+                title, label = item[0], item[1]
+                localize_label = bool(item[2]) if len(item) > 2 else False
+                normalized_items.append((title, label, localize_label))
+        except Exception:
+            return
+        if not normalized_items:
             return
         dt        = (getattr(self, "_disc_type", "") or "").upper()
         drive_val = self._drive_var.get()
@@ -14164,7 +14357,7 @@ class RipperApp(ctk.CTk):
                      font=ultra.ui(ultra_theme.TYPE_BODY_LARGE, "bold"),
                      text_color=ultra_theme.color_for_mode(
                          ultra_theme.C_INK_HEAD, True)).pack(pady=(14, 2))
-        info = ctk.CTkLabel(win, text=f"Erzeuge {len(items)} Standbilder… "
+        info = ctk.CTkLabel(win, text=f"Erzeuge {len(normalized_items)} Standbilder… "
                                       f"(läuft im Hintergrund, kann etwas dauern)",
                             font=ultra.body(),
                             text_color=ultra_theme.color_for_mode(
@@ -14176,7 +14369,7 @@ class RipperApp(ctk.CTk):
         import tempfile
         cols = 3
 
-        def _place(idx, png, label):
+        def _place(idx, png, label, localize_label):
             try:
                 img = tk.PhotoImage(file=png)
                 self._thumb_imgs.append(img)   # Referenz halten
@@ -14189,13 +14382,14 @@ class RipperApp(ctk.CTk):
                          highlightthickness=0).pack(padx=4, pady=4)
                 ctk.CTkLabel(cell, text=label,
                              font=ultra.body("bold"),
-                             text_color=C_HEAD).pack(pady=(0, 8))
+                             text_color=C_HEAD,
+                             localize=localize_label).pack(pady=(0, 8))
             except Exception:
                 pass
 
         def _work():
             done = 0
-            for n, (t, label) in enumerate(items):
+            for n, (t, label, localize_label) in enumerate(normalized_items):
                 out_png = str(Path(tempfile.gettempdir()) / f"ripper_cs_{t.tid}.png")
                 at = max(30, min(180, int((t.duration_secs or 0) * 0.25))) or 120
                 ok = False
@@ -14212,11 +14406,13 @@ class RipperApp(ctk.CTk):
                     ok = False
                 if ok:
                     done += 1
-                    self.after(0, lambda nn=n, p=out_png, l=label: _place(nn, p, l))
-                self.after(0, lambda d=done, tot=len(items):
+                    self.after(
+                        0, lambda nn=n, p=out_png, l=label,
+                        ll=localize_label: _place(nn, p, l, ll))
+                self.after(0, lambda d=done, tot=len(normalized_items):
                            info.configure(text=f"{d}/{tot} Standbilder erzeugt…"))
             self.after(0, lambda: info.configure(
-                text=f"Fertig: {done}/{len(items)} Standbilder."))
+                text=f"Fertig: {done}/{len(normalized_items)} Standbilder."))
 
         threading.Thread(target=_work, daemon=True).start()
 
@@ -14234,7 +14430,7 @@ class RipperApp(ctk.CTk):
                 continue
             label = (f"E{base_ep + i:02d}" if mode in ("Serie", "Anime")
                      else f"Titel {i + 1}")
-            items.append((t, label))
+            items.append((t, label, mode == "Film"))
         self._render_thumb_grid("Kontaktabzug – alle Episoden der Disc", items)
 
     # ── Rip-Callbacks ─────────────────────────────────────────────────────────
@@ -14266,17 +14462,24 @@ class RipperApp(ctk.CTk):
             if values["log_line"]:
                 return
             self._progressbar.set(values["percent"] / 100)
-            phase = values["phase"]
+            phase_fragments = [
+                I18N.reviewed_text_or_raw(values["phase"])]
             if values["percent"] > 0:
-                phase += f"   {values['percent']}%"
+                phase_fragments.append(
+                    I18N.raw_text(f"   {values['percent']}%"))
             if values["eta_sec"] > 0:
-                phase += (
+                phase_fragments.append(
                     f"   –   noch ca. {format_secs(values['eta_sec'])}")
             if self._auto_rip:
                 _an = self._auto_progress_note()
                 if _an:
-                    phase = f"[{_an}]   {phase}"
-            self._lbl_phase.configure(text=phase)
+                    phase_fragments[0:0] = [
+                        I18N.raw_text("["),
+                        I18N.reviewed_text_or_raw(_an),
+                        I18N.raw_text("]   "),
+                    ]
+            self._lbl_phase.configure(
+                text=I18N.localized_text(*phase_fragments))
             speed_str = ""
             if values["speed_bps"] > 0:
                 mb_s = values["speed_bps"] / (1024 * 1024)
@@ -14449,7 +14652,9 @@ class RipperApp(ctk.CTk):
                                   "DarkOrange")
                     self._notify("Rip fehlgeschlagen", (err or "")[:300])
                     if str(self._cfg.get("UnattendedMode", "0")) != "1":
-                        messagebox.showerror("Rip-Fehler", err)
+                        messagebox.showerror(
+                            "Rip-Fehler",
+                            I18N.reviewed_text_or_raw(err))
                 return
 
             # ``ok`` kommt erst nach dem verifizierten, atomaren Engine-Commit.
@@ -14822,7 +15027,12 @@ class RipperApp(ctk.CTk):
                     self._btn_stop.configure(state="normal")
                     self._next_episode()          # Episode +1 und nächsten Titel wählen
                     note = self._auto_progress_note()
-                    self._log(f"[Auto] Nächste Episode… {note}".rstrip(), "DarkCyan")
+                    self._log(
+                        I18N.localized_text(
+                            "[Auto] Nächste Episode…",
+                            I18N.raw_text(" ") if note else "",
+                            note),
+                        "DarkCyan")
                     # Über einen Wrapper starten, der bei Stopp abbricht
                     self._auto_after_id = self.after(1200, self._auto_resume_episode)
                     return
@@ -15278,9 +15488,18 @@ class RipperApp(ctk.CTk):
                     title = e.get("title") or e.get("disc_name") or "?"
                     typ = e.get("type", "")
                     when = e.get("last_seen", "")
-                    box.insert("end", f"[{mark}] {title}"
-                               + (f"  ({typ})" if typ else "")
-                               + (f"  – zuletzt {when}" if when else "") + "\n")
+                    box.insert(
+                        "end",
+                        I18N.localized_text(
+                            I18N.raw_text(f"[{mark}] {title}"),
+                            I18N.localized_text(
+                                I18N.raw_text("  ("),
+                                I18N.reviewed_text_or_raw(typ),
+                                I18N.raw_text(")"))
+                            if typ else "",
+                            "  – zuletzt " if when else "",
+                            I18N.raw_text(when),
+                            I18N.raw_text("\n")))
             box.configure(state="disabled")
             ctk.CTkLabel(win, text=f"Datei: {SEEN_FILE}", justify="left",
                          font=ultra.mono(), text_color=C_MUTED
@@ -15911,13 +16130,15 @@ class RipperApp(ctk.CTk):
                           "OrangeRed")
                 if messagebox.askyesno(
                         "Upload fehlgeschlagen",
-                        "Der direkte Upload hat nicht geklappt:\n\n" + errs +
-                        "\n\nDer lokale Beitrags-Ordner wurde trotzdem erstellt "
-                        "– du kannst ihn manuell hochladen.\n\nHäufigste "
-                        "Ursache: der GitHub-Token darf nicht forken/schreiben "
-                        "(am zuverlässigsten: klassischer Token mit Scope "
-                        "'public_repo').\n\nJetzt einen ANDEREN Token "
-                        "eingeben?"):
+                        I18N.localized_text(
+                            "Der direkte Upload hat nicht geklappt:\n\n",
+                            I18N.raw_text(errs),
+                            "\n\nDer lokale Beitrags-Ordner wurde trotzdem "
+                            "erstellt – du kannst ihn manuell hochladen.\n\n"
+                            "Häufigste Ursache: der GitHub-Token darf nicht "
+                            "forken/schreiben (am zuverlässigsten: klassischer "
+                            "Token mit Scope 'public_repo').\n\nJetzt einen "
+                            "ANDEREN Token eingeben?")):
                     self._cfg["GithubToken"] = ""     # erzwingt Neu-Eingabe
                     try:
                         save_config(self._cfg)

@@ -108,7 +108,7 @@ def check_update(on_result=None):
 
 def show_update_dialog(parent, latest_version: str, download_url: str):
     """Zeigt Update-Dialog in GUI (muss im Haupt-Thread aufgerufen werden)."""
-    import customtkinter as ctk
+    from ..gui import localized_ctk as ctk
     import webbrowser
 
     win = ctk.CTkToplevel(parent)
