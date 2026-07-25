@@ -1,5 +1,7 @@
 # Verhaltenskodex
 
+**Sprache:** Deutsch · [English](CODE_OF_CONDUCT.en.md)
+
 Wir möchten eine sachliche, respektvolle und sichere Zusammenarbeit.
 
 - Andere Personen respektvoll behandeln und technische Kritik konkret halten.

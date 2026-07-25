@@ -1,5 +1,7 @@
 # Änderungsprotokoll
 
+**Sprache:** Deutsch · [English](CHANGELOG.en.md)
+
 ## Unveröffentlicht
 
 Angenommene Community-Änderungen werden hier bis zum nächsten Release
@@ -17,6 +19,7 @@ gesammelt.
 - DPAPI-geschützte lokale API-Zugänge
 - vollständiger integrierter Test-Runner
 - Community-Zusammenarbeit über Issues, Discussions und Pull Requests
+- englische Projekt-, Benutzer- und Community-Dokumentation
 - Veröffentlichung unter der MIT-Lizenz
 
 Ältere interne Entwicklungsstände wurden vor der ersten öffentlichen

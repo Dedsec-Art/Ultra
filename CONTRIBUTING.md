@@ -1,5 +1,7 @@
 # Mitwirken
 
+**Sprache:** Deutsch · [English](CONTRIBUTING.en.md)
+
 Danke, dass du Ultra gemeinsam mit uns verbessern möchtest. Willkommen sind
 Fehlerberichte, Ideen, Dokumentation, Tests und Code – auch als erster
 Open-Source-Beitrag.

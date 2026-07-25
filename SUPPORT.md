@@ -1,5 +1,7 @@
 # Hilfe und Austausch
 
+**Sprache:** Deutsch · [English](SUPPORT.en.md)
+
 Für Bedienfragen, Erfahrungen und noch offene Ideen gibt es
 [GitHub Discussions](https://github.com/Dedsec-Art/Ultra/discussions).
 

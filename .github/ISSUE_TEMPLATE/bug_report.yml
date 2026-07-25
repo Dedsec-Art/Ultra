@@ -1,6 +1,6 @@
-name: Fehler melden
-description: Einen reproduzierbaren Programmfehler ohne private Daten melden
-title: "[Fehler] "
+name: Fehler melden / Report a bug
+description: Einen reproduzierbaren Fehler melden / Report a reproducible problem without private data
+title: "[Bug] "
 labels:
   - bug
 body:
@@ -9,51 +9,55 @@ body:
       value: |
         Danke für die Meldung. Bitte keine API-Schlüssel, Disc-Kennungen,
         persönlichen Pfade, vollständigen Logs oder Mediendateien hochladen.
+        Thank you for the report. Do not upload API keys, disc identifiers,
+        personal paths, complete logs, or media files.
   - type: input
     id: version
     attributes:
-      label: Ultra-Version
-      placeholder: "z. B. 2.0.0"
+      label: Ultra-Version / Ultra version
+      placeholder: "z. B. / e.g. 2.0.0"
     validations:
       required: true
   - type: input
     id: windows
     attributes:
-      label: Windows-Version
-      placeholder: "z. B. Windows 11 24H2"
+      label: Windows-Version / Windows version
+      placeholder: "z. B. / e.g. Windows 11 24H2"
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: Fehlerbeschreibung
-      description: Was ist passiert und was wurde erwartet?
+      label: Fehlerbeschreibung / Problem description
+      description: Was ist passiert und was wurde erwartet? / What happened, and what did you expect?
     validations:
       required: true
   - type: textarea
     id: reproduce
     attributes:
-      label: Reproduktionsschritte
+      label: Reproduktionsschritte / Steps to reproduce
       placeholder: |
-        1. Quelle auswählen
+        1. Quelle auswählen / Select a source
         2. …
-        3. Fehler tritt auf
+        3. Fehler tritt auf / The problem occurs
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
-      label: Bereinigte Diagnose
+      label: Bereinigte Diagnose / Sanitized diagnostics
       description: |
         Nur den kleinsten relevanten Ausschnitt einfügen. Schlüssel, Tokens,
         Benutzernamen, Laufwerks- und Mediennamen vorher vollständig ersetzen.
+        Include only the smallest relevant excerpt. Fully replace keys, tokens,
+        usernames, drive names, and media names first.
       render: text
   - type: checkboxes
     id: privacy
     attributes:
-      label: Datenschutzprüfung
+      label: Datenschutzprüfung / Privacy check
       options:
-        - label: Ich habe alle Zugangsdaten, persönlichen Pfade, Disc-Kennungen und privaten Medieninformationen entfernt.
+        - label: Ich habe alle Zugangsdaten, persönlichen Pfade, Disc-Kennungen und privaten Medieninformationen entfernt. / I removed all credentials, personal paths, disc identifiers, and private media information.
           required: true
-        - label: Für eine Sicherheitslücke verwende ich keine öffentliche Fehlermeldung, sondern den in SECURITY.md beschriebenen privaten Meldeweg.
+        - label: Für eine Sicherheitslücke verwende ich keine öffentliche Fehlermeldung, sondern den in SECURITY.md beschriebenen privaten Meldeweg. / For a vulnerability, I will use the private reporting process in SECURITY.md instead of this public form.
           required: true
