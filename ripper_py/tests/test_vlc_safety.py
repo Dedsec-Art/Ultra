@@ -19,13 +19,16 @@ def _stage_from_cmd(cmd):
 
 
 class TestVlcFallbackSafety(unittest.TestCase):
-    def _run(self, root, output, fake_run, validation=(True, "")):
+    def _run(self, root, output, fake_run, validation=(True, ""),
+             callback_probe=None):
         tool = Path(root) / "vlc.exe"
         tool.write_bytes(b"tool")
         done = threading.Event()
         result = []
 
         def on_done(ok, error):
+            if callback_probe is not None:
+                callback_probe()
             result.append((ok, error))
             done.set()
 
@@ -62,11 +65,16 @@ class TestVlcFallbackSafety(unittest.TestCase):
                 stage.write_bytes(b"X" * (6 * 1024 * 1024))
                 return SimpleNamespace(returncode=2, stdout="", stderr="failed")
 
-            ok, error = self._run(td, output, runner)
+            hidden_at_callback = []
+            ok, error = self._run(
+                td, output, runner,
+                callback_probe=lambda: hidden_at_callback.extend(
+                    Path(td).glob(".*.vlc-*")))
 
             self.assertFalse(ok)
             self.assertIn("Exit 2", error)
             self.assertFalse(output.exists())
+            self.assertFalse(hidden_at_callback)
             retained = list(Path(td).glob("film.vlc-recovery-*.mkv"))
             self.assertEqual(len(retained), 1)
 
@@ -101,11 +109,16 @@ class TestVlcFallbackSafety(unittest.TestCase):
                 _stage_from_cmd(cmd).write_bytes(payload)
                 return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-            ok, error = self._run(td, output, runner)
+            hidden_at_callback = []
+            ok, error = self._run(
+                td, output, runner,
+                callback_probe=lambda: hidden_at_callback.extend(
+                    Path(td).glob(".*.vlc-*")))
 
             self.assertTrue(ok)
             self.assertEqual(error, "")
             self.assertEqual(output.read_bytes(), payload)
+            self.assertFalse(hidden_at_callback)
             self.assertFalse(list(Path(td).glob(".*.vlc-*")))
 
 

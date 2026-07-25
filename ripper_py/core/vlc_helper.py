@@ -162,14 +162,18 @@ def vlc_rip_async(vlc: str, source: str, out_path,
     def _run():
         stage_dir = None
         stage = None
+        outcome = (False, "VLC-Auftrag wurde nicht abgeschlossen.")
         try:
             tool = Path(str(vlc))
             if not tool.is_file() or not str(source or "").strip():
-                _done(False, "VLC oder Quelle wurde nicht gefunden.")
+                outcome = (False, "VLC oder Quelle wurde nicht gefunden.")
                 return
             requested.parent.mkdir(parents=True, exist_ok=True)
             if requested.exists():
-                _done(False, "Zieldatei existiert bereits und wurde nicht ueberschrieben.")
+                outcome = (
+                    False,
+                    "Zieldatei existiert bereits und wurde nicht ueberschrieben.",
+                )
                 return
             stage_dir = Path(tempfile.mkdtemp(
                 prefix=f".{requested.stem}.vlc-", dir=str(requested.parent)))
@@ -188,27 +192,36 @@ def vlc_rip_async(vlc: str, source: str, out_path,
             if result.returncode != 0:
                 retained = _retain_vlc_partial(stage, requested)
                 suffix = f" Arbeitsdatei: {retained}" if retained else ""
-                _done(False, f"VLC fehlgeschlagen (Exit {result.returncode}).{suffix}")
+                outcome = (
+                    False,
+                    f"VLC fehlgeschlagen (Exit {result.returncode}).{suffix}",
+                )
                 return
             valid, validation_error = _validate_vlc_output(
                 stage, mkvmerge, ffmpeg)
             if valid is not True:
                 retained = _retain_vlc_partial(stage, requested)
                 suffix = f" Arbeitsdatei: {retained}" if retained else ""
-                _done(False, "VLC-Ausgabe ist nicht vollstaendig verifiziert: "
-                      f"{validation_error}.{suffix}")
+                outcome = (
+                    False,
+                    "VLC-Ausgabe ist nicht vollstaendig verifiziert: "
+                    f"{validation_error}.{suffix}",
+                )
                 return
             if not _move_no_clobber(stage, requested):
                 retained = _retain_vlc_partial(stage, requested)
                 suffix = f" Gepruefte Ausgabe: {retained}" if retained else ""
-                _done(False, "Ziel ist waehrend des Rips erschienen; es wurde "
-                      f"nicht ueberschrieben.{suffix}")
+                outcome = (
+                    False,
+                    "Ziel ist waehrend des Rips erschienen; es wurde "
+                    f"nicht ueberschrieben.{suffix}",
+                )
                 return
-            _done(True, "")
+            outcome = (True, "")
         except Exception as e:
             retained = _retain_vlc_partial(stage, requested) if stage else None
             suffix = f" Arbeitsdatei: {retained}" if retained else ""
-            _done(False, f"{type(e).__name__}: {e}.{suffix}")
+            outcome = (False, f"{type(e).__name__}: {e}.{suffix}")
         finally:
             try:
                 if stage_dir and stage_dir.exists():
@@ -217,6 +230,10 @@ def vlc_rip_async(vlc: str, source: str, out_path,
                     stage_dir.rmdir()
             except Exception:
                 pass
+            # Der Callback ist der beobachtbare Abschluss des Workers. Er darf
+            # deshalb erst nach dem Cleanup feuern; sonst kann der Aufrufer den
+            # noch vorhandenen Staging-Ordner als fertigen Zustand beobachten.
+            _done(*outcome)
 
     try:
         threading.Thread(target=_run, daemon=True,
